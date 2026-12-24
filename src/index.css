@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "DM Serif Display", Georgia, serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+
+  --color-forest: #173B29;
+  --color-botanical: #092B1B;
+  --color-leaf: #587B3F;
+  --color-ivory: #F7F5EC;
+  --color-cream: #ECE9D8;
+  --color-champagne: #C4A46B;
+  --color-charcoal: #343A35;
+  --color-muted-grey: #85877F;
+  --color-mirrikh: #F47721;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: "Manrope", system-ui, -apple-system, sans-serif;
+    background-color: #F7F5EC;
+    color: #343A35;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: "DM Serif Display", Georgia, serif;
+    text-wrap: balance;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Editorial organic curved masks matching brochure page 3 */
+.mask-leaf-arch-left {
+  border-radius: 16px 16px 110px 16px;
+}
+.mask-leaf-arch-right {
+  border-radius: 16px 16px 16px 110px;
+}
+.mask-lawn-curve {
+  border-radius: 260px 16px 16px 260px;
+}

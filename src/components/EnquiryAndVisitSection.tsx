@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Calendar, MessageCircle, Send } from 'lucide-react';
+import { Calendar, Mail, MapPin, MessageCircle, Phone, Send } from 'lucide-react';
 import type { PublicConfig, PublicPlotRecord } from '../shared/types.ts';
 import { submitEnquiry, submitSiteVisit } from '../lib/api.ts';
+import { SectionHeading } from './ui/SectionHeading.tsx';
 
-interface EnquiryAndVisitSectionProps {
+export interface EnquiryAndVisitSectionProps {
   config: PublicConfig | null;
   plots: PublicPlotRecord[];
   prefilledPlotNumber: number | null;
@@ -81,7 +82,9 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
     const nums = parsePlots(plotInput);
     const sold = getSoldConflicts(nums);
     if (sold.length > 0) {
-      setEnqError(`Enquiries are closed for sold plot(s) #${sold.join(', #')}. Please remove them.`);
+      setEnqError(
+        `Enquiries are closed for sold plot(s) #${sold.join(', #')}. Please remove them.`
+      );
       return;
     }
 
@@ -150,6 +153,9 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
     }
   };
 
+  const cleanPhone = (config?.contactPhone || '').replace(/[^+\d]/g, '');
+  const telHref = cleanPhone ? `tel:${cleanPhone}` : null;
+
   const whatsappDigits = (config?.whatsappNumber || '').replace(/\D/g, '');
   const whatsappUrl = whatsappDigits
     ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
@@ -161,43 +167,59 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
 
   const minDate = new Date().toISOString().split('T')[0];
 
-  return (
-    <section id="contact" className="bg-[#092B1B] text-white py-14 sm:py-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-          {/* Left Editorial Column */}
-          <div className="lg:col-span-5">
-            <p className="text-xs font-semibold tracking-[0.22em] text-[#C4A46B] mb-3">
-              Private Consultation
-            </p>
-            <h2 className="font-display text-[clamp(2rem,3.4vw,3rem)] leading-[1.12] text-white mb-5">
-              Plan Your Visit to Mayur Vantara
-            </h2>
-            <p className="text-[15px] text-white/80 leading-relaxed mb-8">
-              Speak directly with the Mirrikh Group advisory team for plot availability, official
-              area documentation, or a guided site tour along the Dhandhuka–Fedra State Highway.
-            </p>
+  const inputClass =
+    'w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29] text-[#343A35]';
 
-            <div className="space-y-4 border-t border-white/15 pt-6 text-sm text-white/85">
-              <div>
-                <div className="text-xs text-[#C4A46B] mb-0.5">Site Location</div>
-                <div>Haripura, Dhandhuka, Gujarat · Near Dholera Smart City</div>
-              </div>
-              <div>
-                <div className="text-xs text-[#C4A46B] mb-0.5">Official Email</div>
-                <a
-                  href={`mailto:${config?.contactEmail || 'info@mirrikh.com'}`}
-                  className="hover:underline"
-                >
-                  {config?.contactEmail || 'info@mirrikh.com'}
-                </a>
-              </div>
-              {config?.contactPhone && (
+  return (
+    <section id="contact" className="bg-[#092B1B] text-white py-10 sm:py-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          {/* Left Editorial Contact Column */}
+          <div className="lg:col-span-5">
+            <SectionHeading
+              eyebrow="Private Consultation"
+              title="Plan Your Visit to Mayur Vantara"
+              description="Submit your enquiry or request a guided site tour along the Dhandhuka–Fedra State Highway."
+              tone="light"
+              className="mb-6"
+            />
+
+            <div className="space-y-4 border-t border-white/15 pt-5 text-sm text-white/85">
+              <div className="flex items-start gap-3">
+                <MapPin className="w-4 h-4 text-[#C4A46B] shrink-0 mt-0.5" />
                 <div>
-                  <div className="text-xs text-[#C4A46B] mb-0.5">Telephone</div>
-                  <a href={`tel:${config.contactPhone}`} className="tabular-nums hover:underline">
-                    {config.contactPhone}
-                  </a>
+                  <div className="text-[11px] uppercase tracking-[0.14em] text-[#C4A46B] mb-0.5">
+                    Site Location
+                  </div>
+                  <div>Haripura, Dhandhuka, Gujarat · Near Dholera Smart City</div>
+                </div>
+              </div>
+
+              {config?.contactEmail && (
+                <div className="flex items-start gap-3">
+                  <Mail className="w-4 h-4 text-[#C4A46B] shrink-0 mt-0.5" />
+                  <div>
+                    <div className="text-[11px] uppercase tracking-[0.14em] text-[#C4A46B] mb-0.5">
+                      Official Email
+                    </div>
+                    <a href={`mailto:${config.contactEmail}`} className="hover:underline">
+                      {config.contactEmail}
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {telHref && config?.contactPhone && (
+                <div className="flex items-start gap-3">
+                  <Phone className="w-4 h-4 text-[#C4A46B] shrink-0 mt-0.5" />
+                  <div>
+                    <div className="text-[11px] uppercase tracking-[0.14em] text-[#C4A46B] mb-0.5">
+                      Telephone
+                    </div>
+                    <a href={telHref} className="tabular-nums hover:underline">
+                      {config.contactPhone}
+                    </a>
+                  </div>
                 </div>
               )}
             </div>
@@ -207,21 +229,27 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-8 inline-flex items-center gap-2.5 px-6 py-3 text-sm font-semibold text-[#092B1B] bg-[#C4A46B] hover:bg-[#d4b67e] rounded-lg transition-colors"
+                className="mt-6 min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold text-[#092B1B] bg-[#C4A46B] hover:bg-[#D4B67E] rounded-lg transition-colors"
               >
-                <MessageCircle className="w-4 h-4" />
+                <MessageCircle className="w-4 h-4 shrink-0" />
                 <span>Connect on WhatsApp</span>
               </a>
             )}
           </div>
 
-          {/* Right Form Card */}
-          <div className="lg:col-span-7 bg-[#F7F5EC] text-[#343A35] rounded-xl p-5 sm:p-8">
-            <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-[#ECE9D8] rounded-lg mb-6 w-full sm:w-fit">
+          {/* Right Form Card (Preserves exact existing API endpoints & payloads) */}
+          <div className="lg:col-span-7 bg-[#F7F5EC] text-[#343A35] rounded-2xl p-5 sm:p-7 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.3)]">
+            <div
+              role="tablist"
+              aria-label="Contact request type"
+              className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-[#ECE9D8] rounded-xl mb-5 w-full sm:w-fit"
+            >
               <button
                 type="button"
+                role="tab"
+                aria-selected={mode === 'enquiry'}
                 onClick={() => setMode('enquiry')}
-                className={`inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 sm:py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                   mode === 'enquiry'
                     ? 'bg-[#173B29] text-white'
                     : 'text-[#343A35] hover:bg-white/60'
@@ -232,8 +260,10 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={mode === 'visit'}
                 onClick={() => setMode('visit')}
-                className={`inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 sm:py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                   mode === 'visit'
                     ? 'bg-[#173B29] text-white'
                     : 'text-[#343A35] hover:bg-white/60'
@@ -258,72 +288,79 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                   aria-hidden="true"
                 />
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="block text-xs font-semibold text-[#173B29] mb-1.5">
+                    <label htmlFor="enq-name" className="block text-xs font-semibold text-[#173B29] mb-1">
                       Full Name *
                     </label>
                     <input
+                      id="enq-name"
                       type="text"
                       required
                       value={enqName}
                       onChange={(e) => setEnqName(e.target.value)}
                       placeholder="Your full name"
-                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                      className={inputClass}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#173B29] mb-1.5">
+                    <label htmlFor="enq-phone" className="block text-xs font-semibold text-[#173B29] mb-1">
                       Phone Number *
                     </label>
                     <input
+                      id="enq-phone"
                       type="tel"
                       required
                       value={enqPhone}
                       onChange={(e) => setEnqPhone(e.target.value)}
                       placeholder="+91 98XXX XXXXX"
-                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                      className={inputClass}
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="block text-xs font-semibold text-[#173B29] mb-1.5">
+                    <label htmlFor="enq-email" className="block text-xs font-semibold text-[#173B29] mb-1">
                       Email Address *
                     </label>
                     <input
+                      id="enq-email"
                       type="email"
                       required
                       value={enqEmail}
                       onChange={(e) => setEnqEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                      className={inputClass}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#173B29] mb-1.5">
+                    <label htmlFor="enq-plots" className="block text-xs font-semibold text-[#173B29] mb-1">
                       Plot Number(s) (Optional)
                     </label>
                     <input
+                      id="enq-plots"
                       type="text"
                       value={plotInput}
                       onChange={(e) => setPlotInput(e.target.value)}
-                      placeholder="e.g. 45, 46 or leave blank"
-                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29] tabular-nums"
+                      placeholder="e.g. 45, 46"
+                      className={`${inputClass} tabular-nums`}
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="block text-xs font-semibold text-[#173B29] mb-1.5">
+                    <label htmlFor="enq-contact" className="block text-xs font-semibold text-[#173B29] mb-1">
                       Preferred Contact
                     </label>
                     <select
+                      id="enq-contact"
                       value={enqContact}
-                      onChange={(e) => setEnqContact(e.target.value as 'phone' | 'whatsapp' | 'email')}
-                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                      onChange={(e) =>
+                        setEnqContact(e.target.value as 'phone' | 'whatsapp' | 'email')
+                      }
+                      className={inputClass}
                     >
                       <option value="phone">Phone Call</option>
                       <option value="whatsapp">WhatsApp</option>
@@ -332,13 +369,14 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                   </div>
                   {config?.pricingVisible && (
                     <div>
-                      <label className="block text-xs font-semibold text-[#173B29] mb-1.5">
+                      <label htmlFor="enq-budget" className="block text-xs font-semibold text-[#173B29] mb-1">
                         Budget Range
                       </label>
                       <select
+                        id="enq-budget"
                         value={enqBudget}
                         onChange={(e) => setEnqBudget(e.target.value)}
-                        className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                        className={inputClass}
                       >
                         <option value="">Select budget</option>
                         <option value="Under ₹15L">Under ₹15L</option>
@@ -351,25 +389,34 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#173B29] mb-1.5">
+                  <label htmlFor="enq-message" className="block text-xs font-semibold text-[#173B29] mb-1">
                     Message
                   </label>
                   <textarea
+                    id="enq-message"
                     rows={3}
                     value={enqMessage}
                     onChange={(e) => setEnqMessage(e.target.value)}
-                    placeholder="Share your plot requirements, timeline, or questions..."
-                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                    placeholder="Share your plot requirements or questions..."
+                    className={inputClass}
                   />
                 </div>
 
                 {enqError && (
-                  <div className="p-3 rounded-lg bg-[#FEF2F2] border border-[#DC2626]/30 text-xs text-[#991B1B]">
+                  <div
+                    role="alert"
+                    aria-live="polite"
+                    className="p-3 rounded-lg bg-[#FEF2F2] border border-[#DC2626]/30 text-xs text-[#991B1B]"
+                  >
                     {enqError}
                   </div>
                 )}
                 {enqSuccess && (
-                  <div className="p-3 rounded-lg bg-[#ECFDF5] border border-[#173B29]/30 text-xs text-[#173B29]">
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="p-3 rounded-lg bg-[#ECFDF5] border border-[#173B29]/30 text-xs text-[#173B29]"
+                  >
                     {enqSuccess}
                   </div>
                 )}
@@ -377,9 +424,9 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                 <button
                   type="submit"
                   disabled={enqSubmitting}
-                  className="w-full sm:w-auto px-8 py-3 text-sm font-semibold text-white bg-[#173B29] hover:bg-[#092B1B] rounded-lg transition-colors disabled:opacity-60 cursor-pointer"
+                  className="w-full sm:w-auto min-h-[46px] px-8 text-sm font-semibold text-white bg-[#173B29] hover:bg-[#092B1B] rounded-lg transition-colors disabled:opacity-60 cursor-pointer"
                 >
-                  {enqSubmitting ? 'Submitting...' : 'Submit Enquiry'}
+                  {enqSubmitting ? 'Submitting…' : 'Submit Enquiry'}
                 </button>
               </form>
             ) : (
@@ -395,85 +442,91 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                   aria-hidden="true"
                 />
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="block text-xs font-semibold text-[#173B29] mb-1.5">
+                    <label htmlFor="vis-name" className="block text-xs font-semibold text-[#173B29] mb-1">
                       Full Name *
                     </label>
                     <input
+                      id="vis-name"
                       type="text"
                       required
                       value={visName}
                       onChange={(e) => setVisName(e.target.value)}
                       placeholder="Your full name"
-                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                      className={inputClass}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#173B29] mb-1.5">
+                    <label htmlFor="vis-phone" className="block text-xs font-semibold text-[#173B29] mb-1">
                       Phone Number *
                     </label>
                     <input
+                      id="vis-phone"
                       type="tel"
                       required
                       value={visPhone}
                       onChange={(e) => setVisPhone(e.target.value)}
                       placeholder="+91 98XXX XXXXX"
-                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                      className={inputClass}
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="block text-xs font-semibold text-[#173B29] mb-1.5">
+                    <label htmlFor="vis-email" className="block text-xs font-semibold text-[#173B29] mb-1">
                       Email Address *
                     </label>
                     <input
+                      id="vis-email"
                       type="email"
                       required
                       value={visEmail}
                       onChange={(e) => setVisEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                      className={inputClass}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#173B29] mb-1.5">
+                    <label htmlFor="vis-plots" className="block text-xs font-semibold text-[#173B29] mb-1">
                       Plot Number(s) to View
                     </label>
                     <input
+                      id="vis-plots"
                       type="text"
                       value={plotInput}
                       onChange={(e) => setPlotInput(e.target.value)}
                       placeholder="e.g. 91, 92"
-                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29] tabular-nums"
+                      className={`${inputClass} tabular-nums`}
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                   <div>
-                    <label className="block text-xs font-semibold text-[#173B29] mb-1.5">
+                    <label htmlFor="vis-date" className="block text-xs font-semibold text-[#173B29] mb-1">
                       Preferred Date *
                     </label>
                     <input
+                      id="vis-date"
                       type="date"
                       required
                       min={minDate}
                       value={visDate}
                       onChange={(e) => setVisDate(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                      className={inputClass}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#173B29] mb-1.5">
+                    <label htmlFor="vis-slot" className="block text-xs font-semibold text-[#173B29] mb-1">
                       Time Slot *
                     </label>
                     <select
+                      id="vis-slot"
                       value={visSlot}
                       onChange={(e) => setVisSlot(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                      className={inputClass}
                     >
                       <option>09:00 AM – 11:00 AM</option>
                       <option>10:00 AM – 12:00 PM</option>
@@ -483,53 +536,66 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#173B29] mb-1.5">
+                    <label htmlFor="vis-count" className="block text-xs font-semibold text-[#173B29] mb-1">
                       Visitors
                     </label>
                     <input
+                      id="vis-count"
                       type="number"
                       min={1}
                       max={20}
                       value={visCount}
-                      onChange={(e) => setVisCount(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
-                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29] tabular-nums"
+                      onChange={(e) =>
+                        setVisCount(Math.max(1, Math.min(20, Number(e.target.value) || 1)))
+                      }
+                      className={`${inputClass} tabular-nums`}
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#173B29] mb-1.5">
+                  <label htmlFor="vis-city" className="block text-xs font-semibold text-[#173B29] mb-1">
                     Departing City (Optional)
                   </label>
                   <input
+                    id="vis-city"
                     type="text"
                     value={visPickup}
                     onChange={(e) => setVisPickup(e.target.value)}
                     placeholder="e.g. Ahmedabad, Surat, Rajkot, Dhandhuka"
-                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                    className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#173B29] mb-1.5">
+                  <label htmlFor="vis-notes" className="block text-xs font-semibold text-[#173B29] mb-1">
                     Additional Notes
                   </label>
                   <textarea
+                    id="vis-notes"
                     rows={2}
                     value={visNotes}
                     onChange={(e) => setVisNotes(e.target.value)}
                     placeholder="Any specific plot preferences or assistance required..."
-                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                    className={inputClass}
                   />
                 </div>
 
                 {visError && (
-                  <div className="p-3 rounded-lg bg-[#FEF2F2] border border-[#DC2626]/30 text-xs text-[#991B1B]">
+                  <div
+                    role="alert"
+                    aria-live="polite"
+                    className="p-3 rounded-lg bg-[#FEF2F2] border border-[#DC2626]/30 text-xs text-[#991B1B]"
+                  >
                     {visError}
                   </div>
                 )}
                 {visSuccess && (
-                  <div className="p-3 rounded-lg bg-[#ECFDF5] border border-[#173B29]/30 text-xs text-[#173B29]">
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="p-3 rounded-lg bg-[#ECFDF5] border border-[#173B29]/30 text-xs text-[#173B29]"
+                  >
                     {visSuccess}
                   </div>
                 )}
@@ -537,9 +603,9 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                 <button
                   type="submit"
                   disabled={visSubmitting}
-                  className="w-full sm:w-auto px-8 py-3 text-sm font-semibold text-white bg-[#173B29] hover:bg-[#092B1B] rounded-lg transition-colors disabled:opacity-60 cursor-pointer"
+                  className="w-full sm:w-auto min-h-[46px] px-8 text-sm font-semibold text-white bg-[#173B29] hover:bg-[#092B1B] rounded-lg transition-colors disabled:opacity-60 cursor-pointer"
                 >
-                  {visSubmitting ? 'Scheduling...' : 'Confirm Site Visit Request'}
+                  {visSubmitting ? 'Scheduling…' : 'Confirm Site Visit Request'}
                 </button>
               </form>
             )}

@@ -6,19 +6,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Navbar } from './components/Navbar.tsx';
 import { HeroSection } from './components/HeroSection.tsx';
-import {
-  AboutDeveloperSection,
-  GallerySection,
-  LifestyleAmenitiesSection,
-  ProjectIntroductionSection,
-} from './components/EditorialSections.tsx';
-import { MasterPlanSection } from './components/MasterPlanSection.tsx';
-import { PlotExplorerSection } from './components/PlotExplorerSection.tsx';
-import { AreaStatementSection } from './components/AreaStatementSection.tsx';
+import { HighlightsSection } from './components/HighlightsSection.tsx';
+import { AmenitiesSection } from './components/AmenitiesSection.tsx';
+import { MobileActionBar } from './components/MobileActionBar.tsx';
+import { PlotDiscoverySection } from './components/PlotDiscoverySection.tsx';
 import { ConnectivitySection } from './components/ConnectivitySection.tsx';
+import { DeveloperGallerySection } from './components/DeveloperGallerySection.tsx';
 import { EnquiryAndVisitSection } from './components/EnquiryAndVisitSection.tsx';
 import { FooterSection } from './components/FooterSection.tsx';
-import { AdminPortalModal } from './components/AdminPortalModal.tsx';
 import { PlotDetailsModal } from './components/PlotDetailsModal.tsx';
 import {
   fetchMasterPlan,
@@ -42,11 +37,14 @@ export default function App() {
   const [dataError, setDataError] = useState<string | null>(null);
 
   const [selectedPlotNumber, setSelectedPlotNumber] = useState<number | null>(null);
+  const [externalFocusRequest, setExternalFocusRequest] = useState<{
+    plotNumber: number;
+    nonce: number;
+  } | null>(null);
   const [popupPlotNumber, setPopupPlotNumber] = useState<number | null>(null);
   const [popupFromPlan, setPopupFromPlan] = useState(false);
   const [contactPlotNumber, setContactPlotNumber] = useState<number | null>(null);
   const [contactTabRequest, setContactTabRequest] = useState<'enquiry' | 'visit' | null>(null);
-  const [adminOpen, setAdminOpen] = useState(false);
 
   const loadLiveData = useCallback(async () => {
     setLoading(true);
@@ -82,12 +80,8 @@ export default function App() {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const handleSelectPlotOnPlan = useCallback((plotNumber: number | null) => {
+  const handleSelectPlotOnMap = useCallback((plotNumber: number) => {
     setSelectedPlotNumber(plotNumber);
-    if (plotNumber !== null) {
-      setPopupFromPlan(true);
-      setPopupPlotNumber(plotNumber);
-    }
   }, []);
 
   const handleOpenPlotDetails = useCallback((plotNumber: number) => {
@@ -98,7 +92,8 @@ export default function App() {
 
   const handleViewOnPlan = useCallback((plotNumber: number) => {
     setSelectedPlotNumber(plotNumber);
-    scrollToSection('master-plan');
+    setExternalFocusRequest({ plotNumber, nonce: Date.now() });
+    scrollToSection('plots');
   }, []);
 
   const handleEnquirePlot = useCallback((plotNumber: number) => {
@@ -118,11 +113,8 @@ export default function App() {
     : null;
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#F7F5EC] text-[#343A35]">
-      <Navbar
-        onOpenAdmin={() => setAdminOpen(true)}
-        onBookVisit={() => handleBookVisitPlot()}
-      />
+    <div className="min-h-screen overflow-x-clip bg-[#F7F5EC] text-[#343A35] pb-20 md:pb-0">
+      <Navbar onExplorePlots={() => scrollToSection('plots')} />
 
       <main>
         <HeroSection
@@ -130,43 +122,29 @@ export default function App() {
           onBookVisit={() => handleBookVisitPlot()}
         />
 
-        <ProjectIntroductionSection liveSummary={summary} />
+        <HighlightsSection liveSummary={summary} />
 
-        <LifestyleAmenitiesSection />
+        <AmenitiesSection />
 
-        <MasterPlanSection
-          plots={masterPlanPlots}
+        <PlotDiscoverySection
+          masterPlanPlots={masterPlanPlots}
+          plots={plots}
           plotColors={plotColors}
           pricingVisible={config?.pricingVisible ?? false}
           selectedPlotNumber={selectedPlotNumber}
-          onSelectPlot={handleSelectPlotOnPlan}
+          onSelectPlotOnMap={handleSelectPlotOnMap}
+          onOpenPlotDetailsModal={handleOpenPlotDetails}
           onEnquirePlot={handleEnquirePlot}
           onBookVisitPlot={handleBookVisitPlot}
+          externalFocusRequest={externalFocusRequest}
           loading={loading}
           error={dataError}
           onRetry={loadLiveData}
         />
 
-        <PlotExplorerSection
-          plots={plots}
-          plotColors={plotColors}
-          pricingVisible={config?.pricingVisible ?? false}
-          onViewOnPlan={handleViewOnPlan}
-          onEnquirePlot={handleEnquirePlot}
-          onSelectPlot={handleOpenPlotDetails}
-        />
-
-        <AreaStatementSection
-          plots={plots}
-          pricingVisible={config?.pricingVisible ?? false}
-          onSelectPlotNumber={handleOpenPlotDetails}
-        />
-
         <ConnectivitySection />
 
-        <AboutDeveloperSection />
-
-        <GallerySection />
+        <DeveloperGallerySection />
 
         <EnquiryAndVisitSection
           config={config}
@@ -177,13 +155,7 @@ export default function App() {
         />
       </main>
 
-      <FooterSection config={config} onOpenAdmin={() => setAdminOpen(true)} />
-
-      <AdminPortalModal
-        open={adminOpen}
-        onClose={() => setAdminOpen(false)}
-        onDataChanged={loadLiveData}
-      />
+      <FooterSection config={config} />
 
       <PlotDetailsModal
         plot={popupPlot}
@@ -193,6 +165,15 @@ export default function App() {
         onEnquirePlot={handleEnquirePlot}
         onBookVisitPlot={handleBookVisitPlot}
         showViewOnPlan={!popupFromPlan}
+      />
+
+      <MobileActionBar
+        config={config}
+        onBookVisit={() => handleBookVisitPlot()}
+        onOpenContact={() => {
+          setContactTabRequest('enquiry');
+          scrollToSection('contact');
+        }}
       />
     </div>
   );

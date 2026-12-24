@@ -162,9 +162,9 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
   const minDate = new Date().toISOString().split('T')[0];
 
   return (
-    <section id="contact" className="bg-[#092B1B] text-white py-20">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+    <section id="contact" className="bg-[#092B1B] text-white py-14 sm:py-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           {/* Left Editorial Column */}
           <div className="lg:col-span-5">
             <p className="text-xs font-semibold tracking-[0.22em] text-[#C4A46B] mb-3">
@@ -216,12 +216,12 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
           </div>
 
           {/* Right Form Card */}
-          <div className="lg:col-span-7 bg-[#F7F5EC] text-[#343A35] rounded-xl p-6 sm:p-8">
-            <div className="flex items-center gap-1 p-1 bg-[#ECE9D8] rounded-lg mb-6 w-fit">
+          <div className="lg:col-span-7 bg-[#F7F5EC] text-[#343A35] rounded-xl p-5 sm:p-8">
+            <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-[#ECE9D8] rounded-lg mb-6 w-full sm:w-fit">
               <button
                 type="button"
                 onClick={() => setMode('enquiry')}
-                className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                className={`inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 sm:py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                   mode === 'enquiry'
                     ? 'bg-[#173B29] text-white'
                     : 'text-[#343A35] hover:bg-white/60'
@@ -233,14 +233,14 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
               <button
                 type="button"
                 onClick={() => setMode('visit')}
-                className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                className={`inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 sm:py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                   mode === 'visit'
                     ? 'bg-[#173B29] text-white'
                     : 'text-[#343A35] hover:bg-white/60'
                 }`}
               >
                 <Calendar className="w-3.5 h-3.5" />
-                <span>Schedule Site Visit</span>
+                <span>Site Visit</span>
               </button>
             </div>
 
@@ -269,7 +269,7 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                       value={enqName}
                       onChange={(e) => setEnqName(e.target.value)}
                       placeholder="Your full name"
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
                     />
                   </div>
                   <div>
@@ -282,7 +282,7 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                       value={enqPhone}
                       onChange={(e) => setEnqPhone(e.target.value)}
                       placeholder="+91 98XXX XXXXX"
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
                     />
                   </div>
                 </div>
@@ -298,7 +298,7 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                       value={enqEmail}
                       onChange={(e) => setEnqEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
                     />
                   </div>
                   <div>
@@ -310,7 +310,7 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                       value={plotInput}
                       onChange={(e) => setPlotInput(e.target.value)}
                       placeholder="e.g. 45, 46 or leave blank"
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29] tabular-nums"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29] tabular-nums"
                     />
                   </div>
                 </div>
@@ -323,7 +323,7 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                     <select
                       value={enqContact}
                       onChange={(e) => setEnqContact(e.target.value as 'phone' | 'whatsapp' | 'email')}
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
                     >
                       <option value="phone">Phone Call</option>
                       <option value="whatsapp">WhatsApp</option>
@@ -338,7 +338,7 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                       <select
                         value={enqBudget}
                         onChange={(e) => setEnqBudget(e.target.value)}
-                        className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                        className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
                       >
                         <option value="">Select budget</option>
                         <option value="Under ₹15L">Under ₹15L</option>
@@ -359,7 +359,7 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                     value={enqMessage}
                     onChange={(e) => setEnqMessage(e.target.value)}
                     placeholder="Share your plot requirements, timeline, or questions..."
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
                   />
                 </div>
 
@@ -406,7 +406,7 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                       value={visName}
                       onChange={(e) => setVisName(e.target.value)}
                       placeholder="Your full name"
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
                     />
                   </div>
                   <div>
@@ -419,7 +419,7 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                       value={visPhone}
                       onChange={(e) => setVisPhone(e.target.value)}
                       placeholder="+91 98XXX XXXXX"
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
                     />
                   </div>
                 </div>
@@ -435,7 +435,7 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                       value={visEmail}
                       onChange={(e) => setVisEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
                     />
                   </div>
                   <div>
@@ -447,7 +447,7 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                       value={plotInput}
                       onChange={(e) => setPlotInput(e.target.value)}
                       placeholder="e.g. 91, 92"
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29] tabular-nums"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29] tabular-nums"
                     />
                   </div>
                 </div>
@@ -463,7 +463,7 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                       min={minDate}
                       value={visDate}
                       onChange={(e) => setVisDate(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
                     />
                   </div>
                   <div>
@@ -473,7 +473,7 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                     <select
                       value={visSlot}
                       onChange={(e) => setVisSlot(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
                     >
                       <option>09:00 AM – 11:00 AM</option>
                       <option>10:00 AM – 12:00 PM</option>
@@ -492,7 +492,7 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                       max={20}
                       value={visCount}
                       onChange={(e) => setVisCount(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29] tabular-nums"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29] tabular-nums"
                     />
                   </div>
                 </div>
@@ -506,7 +506,7 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                     value={visPickup}
                     onChange={(e) => setVisPickup(e.target.value)}
                     placeholder="e.g. Ahmedabad, Surat, Rajkot, Dhandhuka"
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
                   />
                 </div>
 
@@ -519,7 +519,7 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
                     value={visNotes}
                     onChange={(e) => setVisNotes(e.target.value)}
                     placeholder="Any specific plot preferences or assistance required..."
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
                   />
                 </div>
 

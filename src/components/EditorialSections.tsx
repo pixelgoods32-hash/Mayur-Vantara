@@ -51,7 +51,7 @@ export const ProjectIntroductionSection: React.FC<EditorialSectionsProps> = ({ l
         className="pointer-events-none select-none hidden md:block absolute top-0 left-0 w-64 opacity-45 mix-blend-multiply"
       />
 
-      <div className="relative z-10 max-w-4xl mx-auto px-6 sm:px-8 pt-24 pb-16 text-center">
+      <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-8 pt-16 sm:pt-24 pb-12 sm:pb-16 text-center">
         <MayurVantaraCrest tone="dark" size="md" className="mb-10" />
 
         <h2 className="font-display text-[clamp(2rem,3.6vw,3.1rem)] leading-[1.15] text-[#173B29] mb-8">
@@ -134,9 +134,9 @@ export const LifestyleAmenitiesSection: React.FC = () => {
   return (
     <section
       id="amenities"
-      className="relative bg-white overflow-hidden py-24 border-b border-[#343A35]/10"
+      className="relative bg-white overflow-hidden py-14 sm:py-24 border-b border-[#343A35]/10"
     >
-      <div className="max-w-7xl mx-auto px-6 sm:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8">
         {/* Top split header with curved family lawn image (Brochure Page 3) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center mb-16">
           <div className="lg:col-span-6">
@@ -245,9 +245,9 @@ export const AboutDeveloperSection: React.FC = () => {
   return (
     <section
       id="developer"
-      className="bg-[#ECE9D8] py-20 border-b border-[#343A35]/10"
+      className="bg-[#ECE9D8] py-14 sm:py-20 border-b border-[#343A35]/10"
     >
-      <div className="max-w-7xl mx-auto px-6 sm:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-5">
             <div className="mb-6">
@@ -342,8 +342,8 @@ export const GallerySection: React.FC = () => {
   ];
 
   return (
-    <section id="gallery" className="bg-[#F7F5EC] py-20 border-b border-[#343A35]/10">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8">
+    <section id="gallery" className="bg-[#F7F5EC] py-14 sm:py-20 border-b border-[#343A35]/10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
           <div>
             <p className="text-xs font-semibold tracking-[0.2em] text-[#587B3F] mb-2">

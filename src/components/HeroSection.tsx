@@ -16,7 +16,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   return (
     <section
       id="hero"
-      className="relative min-h-[92vh] w-full flex flex-col justify-between overflow-hidden bg-[#092B1B] text-white"
+      className="relative min-h-[88svh] sm:min-h-[92vh] w-full flex flex-col justify-between overflow-hidden bg-[#092B1B] text-white"
     >
       {/* Cinematic botanical leaf photography backdrop (Brochure Page 1) */}
       <div className="absolute inset-0 z-0">
@@ -37,27 +37,27 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       </div>
 
       {/* Main editorial centerpiece */}
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center px-6 pt-28 pb-16 max-w-4xl mx-auto">
-        <div className="mb-7">
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center px-5 sm:px-6 pt-24 pb-10 sm:pt-28 sm:pb-16 max-w-4xl mx-auto">
+        <div className="mb-5 sm:mb-7">
           <MirrikhGroupMark tone="light" compact />
         </div>
 
-        <MayurVantaraCrest tone="light" size="lg" className="mb-7" />
+        <MayurVantaraCrest tone="light" size="lg" className="mb-5 sm:mb-7" />
 
-        <p className="text-xs sm:text-sm font-medium tracking-[0.24em] text-[#C4A46B] mb-5">
+        <p className="text-[11px] sm:text-sm font-medium tracking-[0.22em] text-[#C4A46B] mb-4 sm:mb-5">
           Haripura · Dhandhuka · Gujarat
         </p>
 
-        <h1 className="font-display text-[clamp(2.5rem,5vw,4.25rem)] leading-[1.08] tracking-tight text-white max-w-2xl mb-6">
+        <h1 className="font-display text-[clamp(2.25rem,5vw,4.25rem)] leading-[1.08] tracking-tight text-white max-w-2xl mb-5 sm:mb-6">
           Where Nature Meets Luxury
         </h1>
 
-        <p className="text-base sm:text-lg leading-relaxed text-[#F7F5EC]/90 max-w-xl mb-10 font-normal">
+        <p className="text-[15px] sm:text-lg leading-relaxed text-[#F7F5EC]/90 max-w-xl mb-8 sm:mb-10 font-normal">
           Discover an exclusive residential plotted development by Mirrikh Group,
           thoughtfully envisioned amidst natural surroundings near Dholera Smart City.
         </p>
 
-        <div className="flex flex-col sm:flex-row items-center gap-4">
+        <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 w-full sm:w-auto">
           <button
             type="button"
             onClick={onExplorePlots}

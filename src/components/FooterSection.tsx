@@ -26,7 +26,7 @@ export const FooterSection: React.FC<FooterSectionProps> = ({ config, onOpenAdmi
 
   return (
     <footer className="bg-[#ECE9D8] text-[#343A35] border-t border-[#173B29]/15">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 py-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 py-12 sm:py-16">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-[#173B29]/15">
           {/* Developer Identity (Brochure Page 7) */}
           <div className="md:col-span-4 space-y-4">

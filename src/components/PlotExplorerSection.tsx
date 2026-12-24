@@ -10,6 +10,7 @@ interface PlotExplorerSectionProps {
   pricingVisible: boolean;
   onViewOnPlan: (plotNumber: number) => void;
   onEnquirePlot: (plotNumber: number) => void;
+  onSelectPlot: (plotNumber: number) => void;
 }
 
 const PAGE_SIZE = 18;
@@ -20,6 +21,7 @@ export const PlotExplorerSection: React.FC<PlotExplorerSectionProps> = ({
   pricingVisible,
   onViewOnPlan,
   onEnquirePlot,
+  onSelectPlot,
 }) => {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<'all' | PlotStatus>('all');
@@ -98,26 +100,26 @@ export const PlotExplorerSection: React.FC<PlotExplorerSectionProps> = ({
   };
 
   return (
-    <section id="plots" className="bg-[#F7F5EC] py-20 border-b border-[#343A35]/10">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+    <section id="plots" className="bg-[#F7F5EC] py-14 sm:py-20 border-b border-[#343A35]/10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-8 sm:mb-10">
           <div>
             <p className="text-xs font-semibold tracking-[0.2em] text-[#587B3F] mb-2">
               Plot Inventory Discovery
             </p>
-            <h2 className="font-display text-[clamp(1.9rem,3vw,2.75rem)] text-[#173B29]">
+            <h2 className="font-display text-[clamp(1.75rem,3vw,2.75rem)] text-[#173B29]">
               Explore 852 Residential Plots
             </h2>
           </div>
-          <div className="text-sm text-[#85877F] tabular-nums">
+          <div className="text-xs sm:text-sm text-[#85877F] tabular-nums">
             Showing <strong className="text-[#173B29]">{filtered.length}</strong> of {plots.length}{' '}
             verified plots
           </div>
         </div>
 
         {/* Filter Bar */}
-        <div className="bg-white rounded-xl border border-[#173B29]/15 p-5 mb-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5">
+        <div className="bg-white rounded-xl border border-[#173B29]/15 p-4 sm:p-5 mb-6 sm:mb-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 sm:gap-3.5">
             <div className="relative lg:col-span-2">
               <Search className="w-4 h-4 text-[#85877F] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
@@ -128,7 +130,7 @@ export const PlotExplorerSection: React.FC<PlotExplorerSectionProps> = ({
                   setPage(1);
                 }}
                 placeholder="Search plot number or sector..."
-                className="w-full pl-10 pr-3 py-2.5 text-sm bg-[#F7F5EC] border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
+                className="w-full pl-10 pr-3 py-2.5 text-base sm:text-sm bg-[#F7F5EC] border border-[#173B29]/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173B29]"
               />
             </div>
 
@@ -245,11 +247,12 @@ export const PlotExplorerSection: React.FC<PlotExplorerSectionProps> = ({
 
         {/* Plot Grid */}
         {pageItems.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {pageItems.map((plot) => (
               <article
                 key={plot.plotNumber}
-                className="bg-white rounded-xl border border-[#173B29]/12 p-5 flex flex-col justify-between hover:border-[#173B29]/35 transition-colors"
+                onClick={() => onSelectPlot(plot.plotNumber)}
+                className="bg-white rounded-xl border border-[#173B29]/12 p-4 sm:p-5 flex flex-col justify-between hover:border-[#173B29]/40 transition-colors cursor-pointer"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-4">
@@ -304,11 +307,14 @@ export const PlotExplorerSection: React.FC<PlotExplorerSectionProps> = ({
                   )}
                 </div>
 
-                <div className="flex items-center gap-2.5 mt-5">
+                <div className="flex items-center gap-2.5 mt-4 sm:mt-5">
                   <button
                     type="button"
-                    onClick={() => onViewOnPlan(plot.plotNumber)}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 text-xs font-semibold text-[#173B29] bg-[#ECE9D8] hover:bg-[#DFDAC3] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onViewOnPlan(plot.plotNumber);
+                    }}
+                    className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-1.5 py-2.5 px-3 text-xs font-semibold text-[#173B29] bg-[#ECE9D8] hover:bg-[#DFDAC3] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <MapPin className="w-3.5 h-3.5" />
                     <span>View on Plan</span>
@@ -316,8 +322,11 @@ export const PlotExplorerSection: React.FC<PlotExplorerSectionProps> = ({
                   <button
                     type="button"
                     disabled={plot.status === 'sold'}
-                    onClick={() => onEnquirePlot(plot.plotNumber)}
-                    className={`flex-1 py-2.5 px-3 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEnquirePlot(plot.plotNumber);
+                    }}
+                    className={`flex-1 min-h-[42px] py-2.5 px-3 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
                       plot.status === 'sold'
                         ? 'bg-[#ECE9D8] text-[#85877F] cursor-not-allowed'
                         : 'bg-[#173B29] text-white hover:bg-[#092B1B] cursor-pointer'

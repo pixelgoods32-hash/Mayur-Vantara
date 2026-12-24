@@ -79,13 +79,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAdmin, onBookVisit }) => {
       {/* Mobile navigation sheet */}
       {mobileOpen && (
         <div className="md:hidden bg-[#092B1B] border-t border-white/10 px-6 py-5 space-y-4">
-          <nav aria-label="Mobile navigation" className="flex flex-col space-y-3">
+          <nav aria-label="Mobile navigation" className="flex flex-col space-y-1">
             {NAV_LINKS.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
                 onClick={() => setMobileOpen(false)}
-                className="text-base font-medium text-white/90 hover:text-[#C4A46B] py-1 transition-colors"
+                className="text-base font-medium text-white/90 hover:text-[#C4A46B] py-2.5 transition-colors border-b border-white/5"
               >
                 {link.label}
               </a>
@@ -96,7 +96,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAdmin, onBookVisit }) => {
                 setMobileOpen(false);
                 onOpenAdmin();
               }}
-              className="text-left text-sm font-medium text-white/65 hover:text-white py-1 transition-colors"
+              className="text-left text-sm font-medium text-white/65 hover:text-white py-2.5 transition-colors"
             >
               Admin Portal
             </button>

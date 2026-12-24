@@ -8,9 +8,9 @@ export const ConnectivitySection: React.FC = () => {
     OFFICIAL_CONNECTIVITY.find((c) => c.id === activeId) ?? OFFICIAL_CONNECTIVITY[0];
 
   return (
-    <section id="connectivity" className="bg-[#ECE9D8] py-20 border-b border-[#343A35]/10">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+    <section id="connectivity" className="bg-[#ECE9D8] py-14 sm:py-20 border-b border-[#343A35]/10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           {/* Left: Brochure Distance Table (Brochure Page 6) */}
           <div className="lg:col-span-5">
             <p className="text-xs font-semibold tracking-[0.2em] text-[#587B3F] mb-2">
@@ -106,7 +106,7 @@ export const ConnectivitySection: React.FC = () => {
                     >
                       <MapPin className={isActive ? 'w-3.5 h-3.5 text-[#C4A46B]' : 'w-3.5 h-3.5'} />
                       {isActive && (
-                        <span className="text-[11px] font-semibold whitespace-nowrap">
+                        <span className="hidden sm:inline text-[11px] font-semibold whitespace-nowrap">
                           {item.name} · {item.brochureDistanceKm} km
                         </span>
                       )}

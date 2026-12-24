@@ -19,6 +19,7 @@ import { ConnectivitySection } from './components/ConnectivitySection.tsx';
 import { EnquiryAndVisitSection } from './components/EnquiryAndVisitSection.tsx';
 import { FooterSection } from './components/FooterSection.tsx';
 import { AdminPortalModal } from './components/AdminPortalModal.tsx';
+import { PlotDetailsModal } from './components/PlotDetailsModal.tsx';
 import {
   fetchMasterPlan,
   fetchPlots,
@@ -41,6 +42,8 @@ export default function App() {
   const [dataError, setDataError] = useState<string | null>(null);
 
   const [selectedPlotNumber, setSelectedPlotNumber] = useState<number | null>(null);
+  const [popupPlotNumber, setPopupPlotNumber] = useState<number | null>(null);
+  const [popupFromPlan, setPopupFromPlan] = useState(false);
   const [contactPlotNumber, setContactPlotNumber] = useState<number | null>(null);
   const [contactTabRequest, setContactTabRequest] = useState<'enquiry' | 'visit' | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -79,25 +82,43 @@ export default function App() {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const handleViewOnPlan = (plotNumber: number) => {
+  const handleSelectPlotOnPlan = useCallback((plotNumber: number | null) => {
+    setSelectedPlotNumber(plotNumber);
+    if (plotNumber !== null) {
+      setPopupFromPlan(true);
+      setPopupPlotNumber(plotNumber);
+    }
+  }, []);
+
+  const handleOpenPlotDetails = useCallback((plotNumber: number) => {
+    setSelectedPlotNumber(plotNumber);
+    setPopupFromPlan(false);
+    setPopupPlotNumber(plotNumber);
+  }, []);
+
+  const handleViewOnPlan = useCallback((plotNumber: number) => {
     setSelectedPlotNumber(plotNumber);
     scrollToSection('master-plan');
-  };
+  }, []);
 
-  const handleEnquirePlot = (plotNumber: number) => {
+  const handleEnquirePlot = useCallback((plotNumber: number) => {
     setContactPlotNumber(plotNumber);
     setContactTabRequest('enquiry');
     scrollToSection('contact');
-  };
+  }, []);
 
-  const handleBookVisitPlot = (plotNumber?: number) => {
+  const handleBookVisitPlot = useCallback((plotNumber?: number) => {
     if (plotNumber) setContactPlotNumber(plotNumber);
     setContactTabRequest('visit');
     scrollToSection('contact');
-  };
+  }, []);
+
+  const popupPlot = popupPlotNumber
+    ? plots.find((p) => p.plotNumber === popupPlotNumber) ?? null
+    : null;
 
   return (
-    <div className="min-h-screen bg-[#F7F5EC] text-[#343A35]">
+    <div className="min-h-screen overflow-x-clip bg-[#F7F5EC] text-[#343A35]">
       <Navbar
         onOpenAdmin={() => setAdminOpen(true)}
         onBookVisit={() => handleBookVisitPlot()}
@@ -118,7 +139,7 @@ export default function App() {
           plotColors={plotColors}
           pricingVisible={config?.pricingVisible ?? false}
           selectedPlotNumber={selectedPlotNumber}
-          onSelectPlot={setSelectedPlotNumber}
+          onSelectPlot={handleSelectPlotOnPlan}
           onEnquirePlot={handleEnquirePlot}
           onBookVisitPlot={handleBookVisitPlot}
           loading={loading}
@@ -132,12 +153,13 @@ export default function App() {
           pricingVisible={config?.pricingVisible ?? false}
           onViewOnPlan={handleViewOnPlan}
           onEnquirePlot={handleEnquirePlot}
+          onSelectPlot={handleOpenPlotDetails}
         />
 
         <AreaStatementSection
           plots={plots}
           pricingVisible={config?.pricingVisible ?? false}
-          onSelectPlotNumber={handleViewOnPlan}
+          onSelectPlotNumber={handleOpenPlotDetails}
         />
 
         <ConnectivitySection />
@@ -161,6 +183,16 @@ export default function App() {
         open={adminOpen}
         onClose={() => setAdminOpen(false)}
         onDataChanged={loadLiveData}
+      />
+
+      <PlotDetailsModal
+        plot={popupPlot}
+        pricingVisible={config?.pricingVisible ?? false}
+        onClose={() => setPopupPlotNumber(null)}
+        onViewOnPlan={handleViewOnPlan}
+        onEnquirePlot={handleEnquirePlot}
+        onBookVisitPlot={handleBookVisitPlot}
+        showViewOnPlan={!popupFromPlan}
       />
     </div>
   );

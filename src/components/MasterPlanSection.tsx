@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Box,
   Compass,
   Layers,
   Minus,
@@ -10,12 +11,15 @@ import {
 } from 'lucide-react';
 import {
   MASTER_PLAN_AMENITIES,
+  MASTER_PLAN_FEATURES,
+  MASTER_PLAN_HIGHWAYS,
   MASTER_PLAN_LANDMARKS,
   MASTER_PLAN_ROADS,
   MASTER_PLAN_VIEWBOX,
 } from '../shared/masterPlanLayout.ts';
 import type { PlotColorOption, PlotStatus } from '../shared/types.ts';
 import { formatINR, type MasterPlanApiPlot } from '../lib/api.ts';
+import { MasterPlan3D } from './MasterPlan3D.tsx';
 
 interface MasterPlanSectionProps {
   plots: MasterPlanApiPlot[];
@@ -42,7 +46,7 @@ export const MasterPlanSection: React.FC<MasterPlanSectionProps> = ({
   error,
   onRetry,
 }) => {
-  const [viewMode, setViewMode] = useState<'interactive' | 'reference'>('interactive');
+  const [viewMode, setViewMode] = useState<'3d' | 'interactive' | 'reference'>('3d');
   const [statusFilter, setStatusFilter] = useState<'all' | PlotStatus>('all');
   const [searchInput, setSearchInput] = useState('');
   const [zoom, setZoom] = useState(1);
@@ -86,7 +90,7 @@ export const MasterPlanSection: React.FC<MasterPlanSectionProps> = ({
       const target = plotMap[num];
       if (!target) return;
       onSelectPlot(num);
-      setViewMode('interactive');
+      if (viewMode === 'reference') setViewMode('3d');
       const nextZoom = Math.max(zoom, 2.3);
       const cx = target.x + target.w / 2;
       const cy = target.y + target.h / 2;
@@ -166,49 +170,61 @@ export const MasterPlanSection: React.FC<MasterPlanSectionProps> = ({
   };
 
   return (
-    <section id="master-plan" className="bg-[#ECE9D8] py-20 border-b border-[#343A35]/10">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8">
+    <section id="master-plan" className="bg-[#ECE9D8] py-14 sm:py-20 border-b border-[#343A35]/10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8">
         {/* Section Heading */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 mb-6 sm:mb-8">
           <div>
             <p className="text-xs font-semibold tracking-[0.2em] text-[#587B3F] mb-2">
               Brochure Page 4 · 852-Plot Layout
             </p>
-            <h2 className="font-display text-[clamp(1.9rem,3.2vw,2.9rem)] text-[#173B29]">
+            <h2 className="font-display text-[clamp(1.75rem,3.2vw,2.9rem)] text-[#173B29]">
               Interactive Master Plan
             </h2>
             <p className="text-sm text-[#343A35]/85 mt-2 max-w-2xl">
-              Zoom, pan, or pinch to explore every individual plot boundary across Mayur Vantara’s
-              852-plot layout. Select any plot to view its verified brochure area, road width, and
-              availability status.
+              Zoom, pan, or pinch to explore every plot across Mayur Vantara’s 852-plot layout.
+              Tap any plot to open its verified brochure details popup.
             </p>
           </div>
 
           {/* View Mode Segmented Control */}
-          <div className="flex items-center gap-1 p-1 bg-[#F7F5EC] border border-[#173B29]/15 rounded-lg self-start lg:self-auto">
+          <div className="grid grid-cols-3 sm:flex items-center gap-1 p-1 bg-[#F7F5EC] border border-[#173B29]/15 rounded-lg w-full sm:w-auto lg:self-auto">
+            <button
+              type="button"
+              onClick={() => setViewMode('3d')}
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2.5 sm:py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                viewMode === '3d'
+                  ? 'bg-[#173B29] text-white'
+                  : 'text-[#343A35] hover:bg-[#ECE9D8]'
+              }`}
+            >
+              <Box className="w-3.5 h-3.5" />
+              <span>3D Plan</span>
+            </button>
             <button
               type="button"
               onClick={() => setViewMode('interactive')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2.5 sm:py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 viewMode === 'interactive'
                   ? 'bg-[#173B29] text-white'
                   : 'text-[#343A35] hover:bg-[#ECE9D8]'
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
-              <span>Interactive Plan</span>
+              <span>2D Plan</span>
             </button>
             <button
               type="button"
               onClick={() => setViewMode('reference')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2.5 sm:py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 viewMode === 'reference'
                   ? 'bg-[#173B29] text-white'
                   : 'text-[#343A35] hover:bg-[#ECE9D8]'
               }`}
             >
               <Compass className="w-3.5 h-3.5" />
-              <span>Official Brochure Map</span>
+              <span className="hidden sm:inline">Brochure Map</span>
+              <span className="sm:hidden">Brochure</span>
             </button>
           </div>
         </div>
@@ -234,27 +250,28 @@ export const MasterPlanSection: React.FC<MasterPlanSectionProps> = ({
           {/* Left: Interactive Canvas (8 cols) */}
           <div className="lg:col-span-8 flex flex-col bg-[#F7F5EC] rounded-xl border border-[#173B29]/15 overflow-hidden">
             {/* Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-[#173B29]/12 bg-white">
-              <form onSubmit={handleSearchJump} className="flex items-center gap-2">
-                <div className="relative">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3 px-3 sm:px-4 py-3 border-b border-[#173B29]/12 bg-white">
+              <form onSubmit={handleSearchJump} className="flex items-center gap-2 w-full sm:w-auto">
+                <div className="relative flex-1 sm:flex-none">
                   <Search className="w-3.5 h-3.5 text-[#85877F] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
+                    inputMode="numeric"
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
                     placeholder="Plot # (1–852)"
-                    className="w-32 sm:w-36 pl-8 pr-2.5 py-1.5 text-xs bg-[#F7F5EC] border border-[#173B29]/20 rounded focus:outline-none focus:ring-2 focus:ring-[#173B29] tabular-nums"
+                    className="w-full sm:w-36 pl-8 pr-2.5 py-2 sm:py-1.5 text-base sm:text-xs bg-[#F7F5EC] border border-[#173B29]/20 rounded focus:outline-none focus:ring-2 focus:ring-[#173B29] tabular-nums"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="px-3 py-1.5 text-xs font-semibold text-white bg-[#173B29] hover:bg-[#092B1B] rounded transition-colors cursor-pointer"
+                  className="px-4 sm:px-3 py-2 sm:py-1.5 text-xs font-semibold text-white bg-[#173B29] hover:bg-[#092B1B] rounded transition-colors cursor-pointer shrink-0"
                 >
                   Locate
                 </button>
               </form>
 
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
                 {(['all', 'available', 'reserved', 'sold'] as const).map((st) => (
                   <button
                     key={st}
@@ -279,6 +296,20 @@ export const MasterPlanSection: React.FC<MasterPlanSectionProps> = ({
             </div>
 
             {/* Viewport */}
+            {viewMode === '3d' ? (
+              loading ? (
+                <div className="h-[430px] sm:h-[560px] lg:h-[620px] flex items-center justify-center text-sm text-[#85877F] bg-[#EAE6D8]">
+                  Building 3D 852-plot master plan...
+                </div>
+              ) : (
+                <MasterPlan3D
+                  plots={plots}
+                  statusFilter={statusFilter}
+                  selectedPlotNumber={selectedPlotNumber}
+                  onSelectPlot={onSelectPlot}
+                />
+              )
+            ) : (
             <div
               ref={viewportRef}
               onPointerDown={onPointerDown}
@@ -288,7 +319,7 @@ export const MasterPlanSection: React.FC<MasterPlanSectionProps> = ({
               onTouchMove={onTouchMove}
               onTouchEnd={onTouchEnd}
               onWheel={handleWheel}
-              className={`relative h-[460px] sm:h-[580px] overflow-hidden bg-[#FAF9F3] select-none touch-none ${
+              className={`relative h-[430px] sm:h-[560px] lg:h-[620px] overflow-hidden bg-[#FAF9F3] select-none touch-none ${
                 isDragging ? 'cursor-grabbing' : 'cursor-grab'
               }`}
             >
@@ -348,33 +379,73 @@ export const MasterPlanSection: React.FC<MasterPlanSectionProps> = ({
                     role="img"
                     aria-label="Interactive 852-plot master plan of Mayur Vantara"
                   >
-                    {/* Subtle base site perimeter */}
-                    <rect
-                      x="30"
-                      y="16"
-                      width="1048"
-                      height="1084"
-                      rx="14"
+                    {/* Exact Brochure Site Perimeter Polygon */}
+                    <polygon
+                      points={MASTER_PLAN_HIGHWAYS.siteBoundaryPoints
+                        .map((pt) => `${pt.x},${pt.y}`)
+                        .join(' ')}
                       fill="#F2EFE2"
                       stroke="#173B29"
-                      strokeOpacity="0.18"
-                      strokeWidth="1.5"
+                      strokeOpacity="0.28"
+                      strokeWidth="2"
+                      strokeLinejoin="round"
                     />
 
-                    {/* Bottom 4-lane Dhandhuka-Fedra Highway */}
-                    <rect x="30" y="1068" width="1048" height="32" fill="#3B423D" rx="4" />
+                    {/* Diagonal 4-Lane Dhandhuka–Fedra State Highway */}
                     <line
-                      x1="36"
-                      y1="1084"
-                      x2="1072"
-                      y2="1084"
+                      x1={MASTER_PLAN_HIGHWAYS.stateHighwayStart.x - 140}
+                      y1={
+                        MASTER_PLAN_HIGHWAYS.stateHighwayStart.y +
+                        Math.tan(MASTER_PLAN_HIGHWAYS.highwayAngleRad) * -140
+                      }
+                      x2={MASTER_PLAN_HIGHWAYS.stateHighwayEnd.x + 80}
+                      y2={
+                        MASTER_PLAN_HIGHWAYS.stateHighwayEnd.y +
+                        Math.tan(MASTER_PLAN_HIGHWAYS.highwayAngleRad) * 80
+                      }
+                      stroke="#3B423D"
+                      strokeWidth={MASTER_PLAN_HIGHWAYS.stateHighwayWidth}
+                    />
+                    <line
+                      x1={MASTER_PLAN_HIGHWAYS.stateHighwayStart.x - 140}
+                      y1={
+                        MASTER_PLAN_HIGHWAYS.stateHighwayStart.y +
+                        Math.tan(MASTER_PLAN_HIGHWAYS.highwayAngleRad) * -140
+                      }
+                      x2={MASTER_PLAN_HIGHWAYS.stateHighwayEnd.x + 80}
+                      y2={
+                        MASTER_PLAN_HIGHWAYS.stateHighwayEnd.y +
+                        Math.tan(MASTER_PLAN_HIGHWAYS.highwayAngleRad) * 80
+                      }
+                      stroke="#F7F5EC"
+                      strokeWidth="1.6"
+                      strokeDasharray="14 12"
+                      opacity="0.7"
+                    />
+
+                    {/* 2-Segment Diagonal Village Road (NW boundary -> Vakhatpur) */}
+                    <polyline
+                      points={MASTER_PLAN_HIGHWAYS.villageRoadPoints
+                        .map((pt) => `${pt.x},${pt.y}`)
+                        .join(' ')}
+                      fill="none"
+                      stroke="#444C47"
+                      strokeWidth={MASTER_PLAN_HIGHWAYS.villageRoadWidth}
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                    />
+                    <polyline
+                      points={MASTER_PLAN_HIGHWAYS.villageRoadPoints
+                        .map((pt) => `${pt.x},${pt.y}`)
+                        .join(' ')}
+                      fill="none"
                       stroke="#F7F5EC"
                       strokeWidth="1.2"
                       strokeDasharray="10 10"
-                      opacity="0.55"
+                      opacity="0.65"
                     />
 
-                    {/* Road Corridors */}
+                    {/* Internal Road Corridors with dashed centerlines & labels */}
                     {MASTER_PLAN_ROADS.map((road, idx) => (
                       <g key={idx}>
                         <rect
@@ -384,17 +455,41 @@ export const MasterPlanSection: React.FC<MasterPlanSectionProps> = ({
                           height={road.h}
                           fill="#DCDAD0"
                         />
+                        {road.dashed &&
+                          (road.orientation === 'h' ? (
+                            <line
+                              x1={road.x + 6}
+                              y1={road.y + road.h / 2}
+                              x2={road.x + road.w - 6}
+                              y2={road.y + road.h / 2}
+                              stroke="#FFFFFF"
+                              strokeWidth="0.9"
+                              strokeDasharray="5 5"
+                              opacity="0.85"
+                            />
+                          ) : (
+                            <line
+                              x1={road.x + road.w / 2}
+                              y1={road.y + 6}
+                              x2={road.x + road.w / 2}
+                              y2={road.y + road.h - 6}
+                              stroke="#FFFFFF"
+                              strokeWidth="0.9"
+                              strokeDasharray="5 5"
+                              opacity="0.85"
+                            />
+                          ))}
                         {road.w >= 14 && road.h >= 14 && (
                           <text
                             x={road.x + road.w / 2}
-                            y={road.y + road.h / 2 + 2.5}
+                            y={road.y + road.h / 2 + 2.2}
                             textAnchor="middle"
-                            fontSize={road.orientation === 'h' ? '6.5' : '5.5'}
-                            fill="#4D544E"
-                            fontWeight="600"
+                            fontSize={road.orientation === 'h' ? '6.6' : '5.8'}
+                            fill="#3A423C"
+                            fontWeight="700"
                             letterSpacing="0.08em"
                             transform={
-                              road.orientation === 'v' && road.h > 60
+                              road.orientation === 'v' && road.h > 48
                                 ? `rotate(-90 ${road.x + road.w / 2} ${road.y + road.h / 2})`
                                 : undefined
                             }
@@ -405,30 +500,195 @@ export const MasterPlanSection: React.FC<MasterPlanSectionProps> = ({
                       </g>
                     ))}
 
-                    {/* Open Green Amenities */}
-                    {MASTER_PLAN_AMENITIES.map((am, idx) => (
-                      <g key={idx}>
-                        <rect
-                          x={am.x}
-                          y={am.y}
-                          width={am.w}
-                          height={am.h}
-                          rx="4"
-                          fill="#C7DBB6"
+                    {/* Main Entry Gate orange triangle marker */}
+                    <polygon
+                      points={`${MASTER_PLAN_HIGHWAYS.entryGateCenter.x - 10},${MASTER_PLAN_HIGHWAYS.entryGateCenter.y + 4} ${MASTER_PLAN_HIGHWAYS.entryGateCenter.x + 10},${MASTER_PLAN_HIGHWAYS.entryGateCenter.y + 4} ${MASTER_PLAN_HIGHWAYS.entryGateCenter.x},${MASTER_PLAN_HIGHWAYS.entryGateCenter.y - 12}`}
+                      fill="#F47721"
+                      stroke="#FFFFFF"
+                      strokeWidth="1"
+                    />
+
+                    {/* Open Green Amenity Polygons */}
+                    {MASTER_PLAN_AMENITIES.map((am) => (
+                      <g key={am.id}>
+                        <polygon
+                          points={am.points.map(([px, py]) => `${px},${py}`).join(' ')}
+                          fill="#B8D4A1"
                           stroke="#587B3F"
-                          strokeWidth="1"
+                          strokeWidth="1.2"
+                          strokeLinejoin="round"
                         />
                         <text
-                          x={am.x + am.w / 2}
-                          y={am.y + am.h / 2 + 3}
+                          x={am.labelPos[0]}
+                          y={am.labelPos[1]}
                           textAnchor="middle"
-                          fontSize="7"
+                          fontSize="6.5"
                           fontWeight="700"
                           fill="#173B29"
+                          letterSpacing="0.06em"
                         >
-                          {am.label}
+                          {am.short.toUpperCase()}
                         </text>
                       </g>
+                    ))}
+
+                    {/* Amenity Sub-features (Club House, Pool, Fountain, Kids Play, Football, Tennis, Benches) */}
+                    {/* East Club House */}
+                    <rect
+                      x={MASTER_PLAN_FEATURES.clubhouse.x}
+                      y={MASTER_PLAN_FEATURES.clubhouse.y}
+                      width={MASTER_PLAN_FEATURES.clubhouse.w}
+                      height={MASTER_PLAN_FEATURES.clubhouse.h}
+                      rx="2"
+                      fill="#173B29"
+                      stroke="#C4A46B"
+                      strokeWidth="1.2"
+                    />
+                    <text
+                      x={MASTER_PLAN_FEATURES.clubhouse.x + MASTER_PLAN_FEATURES.clubhouse.w / 2}
+                      y={MASTER_PLAN_FEATURES.clubhouse.y + MASTER_PLAN_FEATURES.clubhouse.h / 2 + 2}
+                      textAnchor="middle"
+                      fontSize="5"
+                      fontWeight="700"
+                      fill="#FFFFFF"
+                    >
+                      CLUB
+                    </text>
+
+                    {/* East Swimming Pool */}
+                    <rect
+                      x={MASTER_PLAN_FEATURES.pool.x}
+                      y={MASTER_PLAN_FEATURES.pool.y}
+                      width={MASTER_PLAN_FEATURES.pool.w}
+                      height={MASTER_PLAN_FEATURES.pool.h}
+                      rx="2"
+                      fill="#2B93A8"
+                      stroke="#ECE6D4"
+                      strokeWidth="2"
+                    />
+
+                    {/* East Circular Fountain Courtyard */}
+                    <circle
+                      cx={MASTER_PLAN_FEATURES.fountainCenter.x}
+                      cy={MASTER_PLAN_FEATURES.fountainCenter.y}
+                      r={MASTER_PLAN_FEATURES.fountainRadius}
+                      fill="#DAD4BD"
+                      stroke="#587B3F"
+                      strokeWidth="1.2"
+                    />
+                    <circle
+                      cx={MASTER_PLAN_FEATURES.fountainCenter.x}
+                      cy={MASTER_PLAN_FEATURES.fountainCenter.y}
+                      r={MASTER_PLAN_FEATURES.fountainRadius * 0.72}
+                      fill="#638C4D"
+                    />
+                    <circle
+                      cx={MASTER_PLAN_FEATURES.fountainCenter.x}
+                      cy={MASTER_PLAN_FEATURES.fountainCenter.y}
+                      r={MASTER_PLAN_FEATURES.fountainRadius * 0.36}
+                      fill="#3CA4B8"
+                      stroke="#FFFFFF"
+                      strokeWidth="1.5"
+                    />
+
+                    {/* West Kids Play Area */}
+                    <rect
+                      x={MASTER_PLAN_FEATURES.kidsPlayground.x}
+                      y={MASTER_PLAN_FEATURES.kidsPlayground.y}
+                      width={MASTER_PLAN_FEATURES.kidsPlayground.w}
+                      height={MASTER_PLAN_FEATURES.kidsPlayground.h}
+                      rx="3"
+                      fill="#DFC79C"
+                      stroke="#7B5434"
+                      strokeWidth="1"
+                    />
+                    <text
+                      x={
+                        MASTER_PLAN_FEATURES.kidsPlayground.x +
+                        MASTER_PLAN_FEATURES.kidsPlayground.w / 2
+                      }
+                      y={
+                        MASTER_PLAN_FEATURES.kidsPlayground.y +
+                        MASTER_PLAN_FEATURES.kidsPlayground.h / 2 +
+                        2
+                      }
+                      textAnchor="middle"
+                      fontSize="6"
+                      fontWeight="700"
+                      fill="#5A3C22"
+                    >
+                      KIDS PLAY
+                    </text>
+
+                    {/* Upper-West Football Turf Pitch */}
+                    <rect
+                      x={MASTER_PLAN_FEATURES.footballPitch.x}
+                      y={MASTER_PLAN_FEATURES.footballPitch.y}
+                      width={MASTER_PLAN_FEATURES.footballPitch.w}
+                      height={MASTER_PLAN_FEATURES.footballPitch.h}
+                      rx="1.5"
+                      fill="#4F8A46"
+                      stroke="#FFFFFF"
+                      strokeWidth="0.9"
+                    />
+                    <line
+                      x1={
+                        MASTER_PLAN_FEATURES.footballPitch.x +
+                        MASTER_PLAN_FEATURES.footballPitch.w / 2
+                      }
+                      y1={MASTER_PLAN_FEATURES.footballPitch.y}
+                      x2={
+                        MASTER_PLAN_FEATURES.footballPitch.x +
+                        MASTER_PLAN_FEATURES.footballPitch.w / 2
+                      }
+                      y2={
+                        MASTER_PLAN_FEATURES.footballPitch.y +
+                        MASTER_PLAN_FEATURES.footballPitch.h
+                      }
+                      stroke="#FFFFFF"
+                      strokeWidth="0.7"
+                    />
+
+                    {/* Upper-West Blue Tennis Court */}
+                    <rect
+                      x={MASTER_PLAN_FEATURES.tennisCourt.x}
+                      y={MASTER_PLAN_FEATURES.tennisCourt.y}
+                      width={MASTER_PLAN_FEATURES.tennisCourt.w}
+                      height={MASTER_PLAN_FEATURES.tennisCourt.h}
+                      rx="1.5"
+                      fill="#2F6DA3"
+                      stroke="#FFFFFF"
+                      strokeWidth="0.9"
+                    />
+                    <line
+                      x1={MASTER_PLAN_FEATURES.tennisCourt.x}
+                      y1={
+                        MASTER_PLAN_FEATURES.tennisCourt.y +
+                        MASTER_PLAN_FEATURES.tennisCourt.h / 2
+                      }
+                      x2={
+                        MASTER_PLAN_FEATURES.tennisCourt.x +
+                        MASTER_PLAN_FEATURES.tennisCourt.w
+                      }
+                      y2={
+                        MASTER_PLAN_FEATURES.tennisCourt.y +
+                        MASTER_PLAN_FEATURES.tennisCourt.h / 2
+                      }
+                      stroke="#FFFFFF"
+                      strokeWidth="0.8"
+                    />
+
+                    {/* Band 3 Bench Garden Strip (4 wooden benches left of 487..478) */}
+                    {[0, 1, 2, 3].map((bi) => (
+                      <rect
+                        key={bi}
+                        x={MASTER_PLAN_FEATURES.benchGarden.x + 8}
+                        y={MASTER_PLAN_FEATURES.benchGarden.y + 14 + bi * 28}
+                        width={MASTER_PLAN_FEATURES.benchGarden.w - 16}
+                        height="6"
+                        rx="1"
+                        fill="#7B5434"
+                      />
                     ))}
 
                     {/* Highway & Village Landmarks */}
@@ -438,9 +698,9 @@ export const MasterPlanSection: React.FC<MasterPlanSectionProps> = ({
                         x={lm.x}
                         y={lm.y}
                         textAnchor="middle"
-                        fontSize="10"
+                        fontSize="10.5"
                         fontWeight="700"
-                        fill={idx === 1 ? '#FFFFFF' : '#173B29'}
+                        fill={lm.color}
                         letterSpacing="0.12em"
                         transform={lm.angle ? `rotate(${lm.angle} ${lm.x} ${lm.y})` : undefined}
                       >
@@ -467,16 +727,25 @@ export const MasterPlanSection: React.FC<MasterPlanSectionProps> = ({
                             y={plot.y}
                             width={plot.w}
                             height={plot.h}
-                            rx="1.2"
+                            rx="1"
                             fill={plot.displayColor}
                             stroke={isSelected ? '#C4A46B' : '#FFFFFF'}
-                            strokeWidth={isSelected ? '2.4' : '0.65'}
+                            strokeWidth={isSelected ? '2.4' : '0.6'}
                           />
+                          {plot.isPremium && (
+                            <circle
+                              cx={plot.x + plot.w - 3.2}
+                              cy={plot.y + 3.2}
+                              r="1.15"
+                              fill="#F7F5EC"
+                              pointerEvents="none"
+                            />
+                          )}
                           <text
                             x={plot.x + plot.w / 2}
-                            y={plot.y + plot.h / 2 + 2.1}
+                            y={plot.y + plot.h / 2 + 1.9}
                             textAnchor="middle"
-                            fontSize={plot.h < 9 ? '4.8' : '6'}
+                            fontSize={plot.h < 8 ? '4.4' : '5.6'}
                             fontWeight={isSelected ? '700' : '600'}
                             fill="#FFFFFF"
                             pointerEvents="none"
@@ -506,6 +775,7 @@ export const MasterPlanSection: React.FC<MasterPlanSectionProps> = ({
                 </div>
               )}
             </div>
+            )}
 
             {/* Availability + Custom Color Legend Footer */}
             <div className="px-4 py-3.5 bg-white border-t border-[#173B29]/12 space-y-2.5">
@@ -538,8 +808,8 @@ export const MasterPlanSection: React.FC<MasterPlanSectionProps> = ({
             </div>
           </div>
 
-          {/* Right: Selected Plot Details Panel (4 cols) */}
-          <aside className="lg:col-span-4 bg-white rounded-xl border border-[#173B29]/15 p-6 flex flex-col justify-between">
+          {/* Right: Selected Plot Details Panel (Desktop only; mobile & all devices get popup modal on tap) */}
+          <aside className="hidden lg:flex lg:col-span-4 bg-white rounded-xl border border-[#173B29]/15 p-6 flex-col justify-between">
             {selectedPlot ? (
               <div>
                 <div className="flex items-start justify-between gap-4 pb-5 border-b border-[#173B29]/12">

@@ -1,0 +1,32 @@
+{
+  "checkpointName": "phase-5b-2026-12-24",
+  "createdAt": "2026-12-24T19:34:06.892Z",
+  "nodeVersion": "v22.24.0",
+  "gitAvailable": false,
+  "gitNote": "Git repository is not initialized in the workspace; full source snapshot archived to project-source-checkpoint.tar.gz",
+  "existingStoreBackupFound": false,
+  "buildState": {
+    "distPresent": true,
+    "lastKnownLint": "tsc --noEmit passed (0 errors)",
+    "lastKnownBuild": "vite build succeeded"
+  },
+  "sourceArchive": {
+    "file": "project-source-checkpoint.tar.gz",
+    "bytes": 23141453,
+    "sha256": "b471d9313690bc3fefdb8d197c14276a559a4f1663935bdcdc0e9f38f8f2810d",
+    "excluded": [
+      "node_modules",
+      "dist",
+      ".backups",
+      ".env",
+      ".env.local",
+      "*.log"
+    ]
+  },
+  "rawBackup": {
+    "file": "raw-backup/store.backup.json",
+    "bytes": 331438,
+    "sha256": "ee7da0769dce7e2772f0a7ec7f21ba07589267d7b25b234947b37236c305e3a0",
+    "matchesSource": true
+  }
+}

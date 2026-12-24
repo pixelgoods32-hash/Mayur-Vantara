@@ -1,0 +1,92 @@
+{
+  "schemaVersion": "1.0.0",
+  "exportFormat": "mayur-vantara-sanitized-json-export",
+  "exportedAt": "2026-12-24T19:34:06.893Z",
+  "source": {
+    "file": "data/store.json",
+    "storeVersion": 1,
+    "bytes": 331438,
+    "sha256": "ee7da0769dce7e2772f0a7ec7f21ba07589267d7b25b234947b37236c305e3a0",
+    "sourceModified": false
+  },
+  "securityAttestation": {
+    "plaintextPasswordsIncluded": false,
+    "passwordHashesIncluded": false,
+    "sessionTokensIncluded": false,
+    "apiKeysIncluded": false,
+    "cookiesIncluded": false,
+    "environmentVariablesIncluded": false
+  },
+  "recordCounts": {
+    "plots": 852,
+    "uniquePlotNumbers": 852,
+    "enquiries": 0,
+    "siteVisits": 0,
+    "auditLog": 0,
+    "plotColorOptions": 10,
+    "statusCounts": {
+      "available": 852,
+      "reserved": 0,
+      "sold": 0,
+      "other": 0
+    },
+    "colorCounts": {
+      "color_6": 17,
+      "color_5": 33,
+      "color_2": 109,
+      "color_3": 107,
+      "color_1": 511,
+      "color_4": 75
+    },
+    "plotsWithPrice": 0,
+    "plotsWithPrivateNotes": 0
+  },
+  "validation": {
+    "allExpectedPlotsPresent": true,
+    "duplicatePlotNumbers": [],
+    "missingPlotNumbers": [],
+    "invalidAreas": [],
+    "canonicalAreaMismatches": [],
+    "missingGeometry": [],
+    "settingsPresent": true,
+    "pricingVisibleSetting": false,
+    "hasContactPhone": false,
+    "hasWhatsappNumber": false,
+    "contactEmailPresent": true,
+    "reraRegistrationNo": "Subject to official verification"
+  },
+  "artifacts": {
+    "raw-backup/store.backup.json": {
+      "sha256": "ee7da0769dce7e2772f0a7ec7f21ba07589267d7b25b234947b37236c305e3a0",
+      "bytes": 331438
+    },
+    "project-source-checkpoint.tar.gz": {
+      "sha256": "b471d9313690bc3fefdb8d197c14276a559a4f1663935bdcdc0e9f38f8f2810d",
+      "bytes": 23141453
+    },
+    "migration-export/plots.json": {
+      "sha256": "2d383cdf3c8436818dc424dd1f1429803937c2f2fbf825c824370db553c9cf5b",
+      "bytes": 299091
+    },
+    "migration-export/settings.json": {
+      "sha256": "3113fbf9ccd95357330d698c29dd0d479b766460317b8dae27a00520393425a7",
+      "bytes": 2300
+    },
+    "migration-export/enquiries.json": {
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "bytes": 3
+    },
+    "migration-export/site_visits.json": {
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "bytes": 3
+    },
+    "migration-export/admin_auth_meta.json": {
+      "sha256": "4c5664601a6a3d2fb14768d6fa8ac7b0784da54fae73eda65f6c898fba1eed12",
+      "bytes": 364
+    },
+    "migration-export/audit_log.json": {
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "bytes": 3
+    }
+  }
+}

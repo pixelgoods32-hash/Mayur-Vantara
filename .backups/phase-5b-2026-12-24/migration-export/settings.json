@@ -1,0 +1,70 @@
+{
+  "pricingVisible": false,
+  "plotColors": [
+    {
+      "key": "color_1",
+      "label": "Standard Residential",
+      "hex": "#2E6B46",
+      "description": "Regular internal residential plot along 7.5m road."
+    },
+    {
+      "key": "color_2",
+      "label": "Premium Corner / End",
+      "hex": "#173B29",
+      "description": "Brochure-marked corner or wider-frontage premium plot."
+    },
+    {
+      "key": "color_3",
+      "label": "12m Spine Road Facing",
+      "hex": "#587B3F",
+      "description": "Direct access along the main 12m internal boulevard."
+    },
+    {
+      "key": "color_4",
+      "label": "9m Cross Road Facing",
+      "hex": "#3D7A68",
+      "description": "Positioned along key 9m cross-connectivity avenues."
+    },
+    {
+      "key": "color_5",
+      "label": "Highway Frontage",
+      "hex": "#0F523B",
+      "description": "High-visibility frontage along the Dhandhuka–Fedra Highway."
+    },
+    {
+      "key": "color_6",
+      "label": "Estate Signature Plots",
+      "hex": "#7C6A3E",
+      "description": "Expansive 450+ Sq. Yd. landmark plots (select numbers)."
+    },
+    {
+      "key": "color_7",
+      "label": "Garden / Club Proximity",
+      "hex": "#638C4D",
+      "description": "Close to landscaped pockets and community clubhouse zone."
+    },
+    {
+      "key": "color_8",
+      "label": "Phase 1 Priority",
+      "hex": "#24585E",
+      "description": "Designated priority release selection."
+    },
+    {
+      "key": "color_9",
+      "label": "Investor Cluster",
+      "hex": "#4B6B52",
+      "description": "Grouped plots suited for family or long-term holdings."
+    },
+    {
+      "key": "color_10",
+      "label": "Special Allocation",
+      "hex": "#8F7A4D",
+      "description": "Custom admin-tagged allocation category."
+    }
+  ],
+  "whatsappNumber": "",
+  "contactPhone": "",
+  "contactEmail": "info@mirrikh.com",
+  "reraRegistrationNo": "Subject to official verification",
+  "reraNote": "Project details, plot areas, and distances presented on this website are based on the official Mayur Vantara brochure by Mirrikh Group. Prospective buyers are advised to independently verify MahaRERA/GujRERA registration details, title documents, actual dimensions, and availability with Mirrikh Infratech Pvt. Ltd. prior to any transaction."
+}

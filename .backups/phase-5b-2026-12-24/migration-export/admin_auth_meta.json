@@ -1,0 +1,8 @@
+{
+  "hasPasswordHash": false,
+  "passwordVersion": 1,
+  "activeSessionCount": 0,
+  "expiredSessionCount": 0,
+  "credentialsExported": false,
+  "note": "Password hashes, session tokens, and API credentials are intentionally excluded from the migration export. Re-configure ADMIN_PASSWORD, GHL_API_KEY, and GHL_LOCATION_ID directly in Cloudflare Workers Secrets."
+}

@@ -1,0 +1,21 @@
+{
+  "name": "mayur-vantara-worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/worker.test.ts",
+    "benchmark:auth": "node --experimental-strip-types tests/benchmarkAuth.ts",
+    "seed:dry-run": "node --experimental-strip-types scripts/seed.ts --dry-run"
+  },
+  "dependencies": {
+    "hono": "^4.13.28",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260702.1",
+    "@types/node": "^22.14.0",
+    "typescript": "^5.9.3"
+  }
+}

@@ -11,19 +11,27 @@ import {
   MASTER_PLAN_FEATURES,
   MASTER_PLAN_HIGHWAYS,
   MASTER_PLAN_ROADS,
+  MASTER_PLAN_VIEWBOX,
   stateHighwayNorthY,
 } from '../shared/masterPlanLayout.ts';
 import type { PlotStatus } from '../shared/types.ts';
 import type { MasterPlanApiPlot } from './api.ts';
-import {
-  METERS_PER_WORLD_UNIT,
-  WORLD_SCALE,
-  toWorldX,
-  toWorldZ,
-} from './geoProject.ts';
+
+// World scale: map SVG 1320x1140 -> centered 132x114 units, anchored at ~4.2 m/unit (~554m x 479m)
+const WORLD_SCALE = 0.1;
+const METERS_PER_WORLD_UNIT = 4.2;
+const HALF_W = (MASTER_PLAN_VIEWBOX.width * WORLD_SCALE) / 2;
+const HALF_H = (MASTER_PLAN_VIEWBOX.height * WORLD_SCALE) / 2;
 
 const PLOT_HEIGHT = 1.05;
 const PREMIUM_EXTRA_H = 0.28;
+
+function toWorldX(svgX: number): number {
+  return svgX * WORLD_SCALE - HALF_W;
+}
+function toWorldZ(svgY: number): number {
+  return svgY * WORLD_SCALE - HALF_H;
+}
 
 function createHorizontalPolygonGeo(
   points: { x: number; y: number }[],
@@ -52,25 +60,23 @@ function createPlotNumberAtlas(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.clearRect(0, 0, size, size);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '700 28px "Manrope", system-ui, sans-serif';
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, size, size);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 28px "Manrope", system-ui, sans-serif';
 
-    for (let n = 1; n <= 852; n++) {
-      const idx = n - 1;
-      const col = idx % cells;
-      const row = Math.floor(idx / cells);
-      const cx = col * cell + cell / 2;
-      const cy = row * cell + cell / 2;
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = 'rgba(9, 24, 16, 0.78)';
-      ctx.strokeText(String(n), cx, cy + 1);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(String(n), cx, cy + 1);
-    }
+  for (let n = 1; n <= 852; n++) {
+    const idx = n - 1;
+    const col = idx % cells;
+    const row = Math.floor(idx / cells);
+    const cx = col * cell + cell / 2;
+    const cy = row * cell + cell / 2;
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(9, 24, 16, 0.78)';
+    ctx.strokeText(String(n), cx, cy + 1);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(String(n), cx, cy + 1);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -89,15 +95,13 @@ function createSignTexture(
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = fg;
-    ctx.font = `700 ${fontPx}px "Manrope", system-ui, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, width / 2, height / 2 + 2);
-  }
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = fg;
+  ctx.font = `700 ${fontPx}px "Manrope", system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, width / 2, height / 2 + 2);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
@@ -109,13 +113,7 @@ export interface Map3DMasterPlanController {
   syncPlots: (
     plots: MasterPlanApiPlot[],
     statusFilter: 'all' | PlotStatus,
-    selectedPlotNumber: number | null,
-    matchingPlotSet?: Set<number> | null
-  ) => void;
-  updateTransform: (
-    anchorLngLat: [number, number],
-    rotationDeg: number,
-    scaleMultiplier: number
+    selectedPlotNumber: number | null
   ) => void;
   setVisible: (visible: boolean) => void;
   setLabelsVisible: (visible: boolean) => void;
@@ -146,7 +144,6 @@ export function createMap3DMasterPlanLayer(options: {
   let currentPlots = options.initialPlots;
   let currentFilter: 'all' | PlotStatus = options.initialStatusFilter;
   let currentSelected: number | null = options.initialSelectedPlotNumber;
-  let currentMatchingSet: Set<number> | null = null;
   let isVisible = true;
   let showLabels = true;
 
@@ -180,32 +177,18 @@ export function createMap3DMasterPlanLayer(options: {
   };
 
   // Precompute Mercator anchoring transform (SVG +X East -> +MercX, +Z South -> +MercY, +Y Up -> +MercZ)
+  const originMerc = MercatorCoordinate.fromLngLat(anchorLngLat, 0);
+  const meterScale = originMerc.meterInMercatorCoordinateUnits() * METERS_PER_WORLD_UNIT * scaleMultiplier;
   const rx = new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(1, 0, 0), Math.PI / 2);
-  const localTransform = new THREE.Matrix4();
-
-  const recomputeLocalTransform = (
-    lngLat: [number, number],
-    rotDeg: number,
-    scaleMult: number
-  ) => {
-    const safeLng = Number.isFinite(lngLat[0]) ? lngLat[0] : 72.0897;
-    const safeLat = Number.isFinite(lngLat[1]) ? Math.max(-85, Math.min(85, lngLat[1])) : 22.4112;
-    const safeRot = Number.isFinite(rotDeg) ? rotDeg : 0;
-    const safeScale = Number.isFinite(scaleMult) ? Math.max(0.1, scaleMult) : 1;
-    const originMerc = MercatorCoordinate.fromLngLat([safeLng, safeLat], 0);
-    const meterScale = originMerc.meterInMercatorCoordinateUnits() * METERS_PER_WORLD_UNIT * safeScale;
-    const rz = new THREE.Matrix4().makeRotationAxis(
-      new THREE.Vector3(0, 0, 1),
-      (safeRot * Math.PI) / 180
-    );
-    localTransform
-      .makeTranslation(originMerc.x, originMerc.y, originMerc.z ?? 0)
-      .scale(new THREE.Vector3(meterScale, -meterScale, meterScale))
-      .multiply(rz)
-      .multiply(rx);
-  };
-
-  recomputeLocalTransform(anchorLngLat, rotationDeg, scaleMultiplier);
+  const rz = new THREE.Matrix4().makeRotationAxis(
+    new THREE.Vector3(0, 0, 1),
+    (rotationDeg * Math.PI) / 180
+  );
+  const localTransform = new THREE.Matrix4()
+    .makeTranslation(originMerc.x, originMerc.y, originMerc.z ?? 0)
+    .scale(new THREE.Vector3(meterScale, -meterScale, meterScale))
+    .multiply(rz)
+    .multiply(rx);
 
   const lastMvp = new THREE.Matrix4();
   const invMvp = new THREE.Matrix4();
@@ -228,11 +211,7 @@ export function createMap3DMasterPlanLayer(options: {
     selCtx.strokeStyle = '#C4A46B';
     selCtx.lineWidth = 6;
     selCtx.beginPath();
-    if (typeof selCtx.roundRect === 'function') {
-      selCtx.roundRect(8, 8, 240, 80, 18);
-    } else {
-      selCtx.rect(8, 8, 240, 80);
-    }
+    selCtx.roundRect(8, 8, 240, 80, 18);
     selCtx.fill();
     selCtx.stroke();
     selCtx.fillStyle = '#FFFFFF';
@@ -251,9 +230,7 @@ export function createMap3DMasterPlanLayer(options: {
     currentPlots.forEach((p, idx) => {
       if (idx >= parcelsMesh!.count) return;
       const isSelected = currentSelected === p.plotNumber;
-      const statusDimmed = currentFilter !== 'all' && p.status !== currentFilter;
-      const searchDimmed = currentMatchingSet !== null && !currentMatchingSet.has(p.plotNumber);
-      const dimmed = statusDimmed || searchDimmed;
+      const dimmed = currentFilter !== 'all' && p.status !== currentFilter;
       const h =
         (PLOT_HEIGHT + (p.isPremium ? PREMIUM_EXTRA_H : 0)) * (dimmed ? 0.35 : 1) +
         (isSelected ? 0.52 : 0);
@@ -644,7 +621,7 @@ export function createMap3DMasterPlanLayer(options: {
       const hw = lw / 2;
       const hd = ld / 2;
 
-      const cellIdx = Math.max(0, Math.min(cells * cells - 1, p.plotNumber - 1));
+      const cellIdx = p.plotNumber - 1;
       const col = cellIdx % cells;
       const row = Math.floor(cellIdx / cells);
       const u0 = col / cells;
@@ -740,18 +717,10 @@ export function createMap3DMasterPlanLayer(options: {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.08;
 
-      renderer.resetState();
-      let pmrem: THREE.PMREMGenerator | null = null;
-      try {
-        pmrem = new THREE.PMREMGenerator(renderer);
-        const envTex = trackTex(pmrem.fromScene(new RoomEnvironment(), 0.04).texture);
-        scene.environment = envTex;
-      } catch (err) {
-        console.warn('[map3DLayer] Skipping RoomEnvironment IBL due to WebGL constraint:', err);
-      } finally {
-        pmrem?.dispose();
-        renderer.resetState();
-      }
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envTex = trackTex(pmrem.fromScene(new RoomEnvironment(), 0.04).texture);
+      scene.environment = envTex;
+      pmrem.dispose();
 
       buildSceneContent(scene);
       renderer.resetState();
@@ -799,16 +768,11 @@ export function createMap3DMasterPlanLayer(options: {
 
   return {
     layer,
-    syncPlots(plots, statusFilter, selectedPlotNumber, matchingPlotSet = null) {
+    syncPlots(plots, statusFilter, selectedPlotNumber) {
       currentPlots = plots;
       currentFilter = statusFilter;
       currentSelected = selectedPlotNumber;
-      currentMatchingSet = matchingPlotSet;
       applyPlotInstances();
-    },
-    updateTransform(nextAnchor, nextRotDeg, nextScaleMult) {
-      recomputeLocalTransform(nextAnchor, nextRotDeg, nextScaleMult);
-      mapRef?.triggerRepaint();
     },
     setVisible(visible) {
       isVisible = visible;

@@ -21,9 +21,7 @@ export const AreaStatementView: React.FC<AreaStatementViewProps> = ({
 }) => {
   const plotLookup = useMemo(() => {
     const map: Record<number, PublicPlotRecord> = {};
-    if (Array.isArray(plots)) {
-      for (const p of plots) map[p.plotNumber] = p;
-    }
+    for (const p of plots) map[p.plotNumber] = p;
     return map;
   }, [plots]);
 

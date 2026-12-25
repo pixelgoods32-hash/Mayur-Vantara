@@ -7,18 +7,14 @@ import {
   OFFICIAL_PLOT_AREA_MAP,
 } from '../src/shared/brochureData.ts';
 import { MASTER_PLAN_DATA } from '../src/shared/masterPlanLayout.ts';
-import { PROJECT_MAP_LOCATIONS } from '../src/shared/projectLocations.ts';
 import type {
   AuditLogEntry,
   EnquiryRecord,
   PlotColorKey,
   PlotColorOption,
   PlotRecord,
-  ProjectPlotSummary,
-  ProjectRecord,
   PublicConfig,
   PublicPlotRecord,
-  PublicProjectRecord,
   SiteVisitRecord,
 } from '../src/shared/types.ts';
 
@@ -50,8 +46,6 @@ export interface DataStore {
   settings: AppSettings;
   adminAuth: AdminAuthState;
   plots: Record<string, PlotRecord>;
-  projects?: ProjectRecord[];
-  projectPlots?: Record<string, PlotRecord[]>;
   enquiries: EnquiryRecord[];
   siteVisits: SiteVisitRecord[];
   auditLog: AuditLogEntry[];
@@ -100,43 +94,6 @@ function buildInitialPlots(): Record<string, PlotRecord> {
   return plots;
 }
 
-export function buildSeededProjects(): ProjectRecord[] {
-  const now = new Date().toISOString();
-  return PROJECT_MAP_LOCATIONS.map((loc) => {
-    const isCanonical = loc.id === 'mayur-vantara';
-    return {
-      id: loc.id,
-      name: loc.name,
-      regionLabel: loc.regionLabel,
-      corridorNote: loc.corridorNote,
-      summary: loc.summary,
-      status: loc.status,
-      coordinates: {
-        lat: loc.coordinates.lat,
-        lng: loc.coordinates.lng,
-      },
-      zoomTarget: loc.zoomTarget,
-      modelType: isCanonical ? 'vantara_3d' : 'pin_only',
-      defaultViewMode: isCanonical ? '3d' : '2d',
-      rotationDeg: 0,
-      scaleMultiplier: 1,
-      planImageUrl: null,
-      planImageAspect: null,
-      isCanonical,
-      updatedAt: now,
-    };
-  });
-}
-
-function ensureProjectsInitialized(store: DataStore): void {
-  if (!Array.isArray(store.projects) || store.projects.length === 0) {
-    store.projects = buildSeededProjects();
-  }
-  if (!store.projectPlots || typeof store.projectPlots !== 'object') {
-    store.projectPlots = {};
-  }
-}
-
 export function buildDefaultStore(): DataStore {
   return {
     version: 1,
@@ -157,8 +114,6 @@ export function buildDefaultStore(): DataStore {
       sessions: [],
     },
     plots: buildInitialPlots(),
-    projects: buildSeededProjects(),
-    projectPlots: {},
     enquiries: [],
     siteVisits: [],
     auditLog: [],
@@ -209,7 +164,6 @@ export function loadStore(): DataStore {
         const text = fs.readFileSync(filePath, 'utf8');
         const parsed = JSON.parse(text) as unknown;
         if (isValidStore(parsed)) {
-          ensureProjectsInitialized(parsed);
           cachedStore = parsed;
           if (filePath === BACKUP_PATH) {
             writeStoreAtomic(parsed);
@@ -326,40 +280,3 @@ export function toPublicPlot(plot: PlotRecord, settings: AppSettings): PublicPlo
 
   return out;
 }
-
-export function getPlotsForProject(store: DataStore, projectId: string): PlotRecord[] {
-  ensureProjectsInitialized(store);
-  const project = store.projects!.find((p) => p.id === projectId);
-  if (project?.isCanonical || projectId === 'mayur-vantara') {
-    return Object.values(store.plots).sort((a, b) => a.plotNumber - b.plotNumber);
-  }
-  const list = store.projectPlots?.[projectId] ?? [];
-  return [...list].sort((a, b) => a.plotNumber - b.plotNumber);
-}
-
-export function getProjectPlotSummary(store: DataStore, projectId: string): ProjectPlotSummary {
-  const plots = getPlotsForProject(store, projectId);
-  let available = 0;
-  let reserved = 0;
-  let sold = 0;
-  for (const p of plots) {
-    if (p.status === 'available') available++;
-    else if (p.status === 'reserved') reserved++;
-    else if (p.status === 'sold') sold++;
-  }
-  return {
-    total: plots.length,
-    available,
-    reserved,
-    sold,
-  };
-}
-
-export function toPublicProject(project: ProjectRecord, store: DataStore): PublicProjectRecord {
-  return {
-    ...project,
-    has3DModel: project.modelType === 'vantara_3d',
-    plotSummary: getProjectPlotSummary(store, project.id),
-  };
-}
-

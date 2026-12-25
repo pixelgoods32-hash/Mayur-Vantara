@@ -19,15 +19,9 @@ import {
   fetchMasterPlan,
   fetchPlots,
   fetchPublicConfig,
-  fetchPublicProjects,
   type MasterPlanApiPlot,
 } from './lib/api.ts';
-import type {
-  PlotColorOption,
-  PublicConfig,
-  PublicPlotRecord,
-  PublicProjectRecord,
-} from './shared/types.ts';
+import type { PlotColorOption, PublicConfig, PublicPlotRecord } from './shared/types.ts';
 import { DEFAULT_PLOT_COLORS } from './shared/brochureData.ts';
 
 // Kept completely out of the public homepage entry bundle; loaded ONLY on direct /admin visits.
@@ -44,7 +38,6 @@ function isAdminPath(): boolean {
 export default function App() {
   const [adminRouteActive, setAdminRouteActive] = useState<boolean>(() => isAdminPath());
   const [config, setConfig] = useState<PublicConfig | null>(null);
-  const [projects, setProjects] = useState<PublicProjectRecord[]>([]);
   const [plots, setPlots] = useState<PublicPlotRecord[]>([]);
   const [masterPlanPlots, setMasterPlanPlots] = useState<MasterPlanApiPlot[]>([]);
   const [plotColors, setPlotColors] = useState<PlotColorOption[]>(DEFAULT_PLOT_COLORS);
@@ -73,22 +66,16 @@ export default function App() {
     setLoading(true);
     setDataError(null);
     try {
-      const [cfgRes, projectsRes, plotsRes, mpRes] = await Promise.all([
+      const [cfgRes, plotsRes, mpRes] = await Promise.all([
         fetchPublicConfig(),
-        fetchPublicProjects().catch(() => ({ projects: [] as PublicProjectRecord[] })),
         fetchPlots(),
         fetchMasterPlan(),
       ]);
       setConfig(cfgRes);
-      setProjects(Array.isArray(projectsRes?.projects) ? projectsRes.projects : []);
-      setPlots(Array.isArray(plotsRes?.plots) ? plotsRes.plots : []);
-      setSummary(plotsRes?.summary);
-      setMasterPlanPlots(Array.isArray(mpRes?.plots) ? mpRes.plots : []);
-      setPlotColors(
-        Array.isArray(cfgRes?.plotColors) && cfgRes.plotColors.length > 0
-          ? cfgRes.plotColors
-          : DEFAULT_PLOT_COLORS
-      );
+      setPlots(plotsRes.plots);
+      setSummary(plotsRes.summary);
+      setMasterPlanPlots(mpRes.plots);
+      setPlotColors(cfgRes.plotColors);
     } catch (err) {
       setDataError(
         err instanceof Error
@@ -183,7 +170,6 @@ export default function App() {
         <AmenitiesSection />
 
         <PlotDiscoverySection
-          projects={projects}
           masterPlanPlots={masterPlanPlots}
           plots={plots}
           plotColors={plotColors}

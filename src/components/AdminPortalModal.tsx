@@ -13,21 +13,16 @@ import type {
   PlotColorOption,
   PlotRecord,
   PlotStatus,
-  PublicProjectRecord,
   SiteVisitRecord,
 } from '../shared/types.ts';
 import {
   bulkUpdateAdminPlots,
   changeAdminPassword,
-  createAdminProjectPlots,
-  deleteAdminProjectPlot,
   fetchAdminAudit,
   fetchAdminAuthStatus,
   fetchAdminEnquiries,
   fetchAdminMe,
   fetchAdminPlots,
-  fetchAdminProjectPlots,
-  fetchAdminProjects,
   fetchAdminSettings,
   fetchAdminSiteVisits,
   formatINR,
@@ -37,12 +32,10 @@ import {
   setupAdminPassword,
   updateAdminEnquiry,
   updateAdminPlot,
-  updateAdminProjectPlot,
   updateAdminSettings,
   updateAdminSiteVisit,
   type AdminSettingsPayload,
 } from '../lib/api.ts';
-import { AdminProjectsTab } from './AdminProjectsTab.tsx';
 
 interface AdminPortalModalProps {
   open: boolean;
@@ -50,7 +43,7 @@ interface AdminPortalModalProps {
   onDataChanged: () => void;
 }
 
-type AdminTab = 'projects' | 'plots' | 'enquiries' | 'visits' | 'settings' | 'security';
+type AdminTab = 'plots' | 'enquiries' | 'visits' | 'settings' | 'security';
 
 function parseRangeInput(raw: string): number[] {
   const result = new Set<number>();
@@ -95,8 +88,6 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // Loaded Admin Data
-  const [projects, setProjects] = useState<PublicProjectRecord[]>([]);
-  const [selectedPlotProjectId, setSelectedPlotProjectId] = useState<string>('mayur-vantara');
   const [plots, setPlots] = useState<PlotRecord[]>([]);
   const [enquiries, setEnquiries] = useState<EnquiryRecord[]>([]);
   const [visits, setVisits] = useState<SiteVisitRecord[]>([]);
@@ -112,13 +103,6 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   const [editPremium, setEditPremium] = useState(false);
   const [editDims, setEditDims] = useState('');
   const [editNotes, setEditNotes] = useState('');
-
-  // Custom project add-plot state
-  const [newPlotStart, setNewPlotStart] = useState('1');
-  const [newPlotEnd, setNewPlotEnd] = useState('10');
-  const [newPlotArea, setNewPlotArea] = useState('180');
-  const [newPlotZone, setNewPlotZone] = useState('Phase 1');
-  const [newPlotRoad, setNewPlotRoad] = useState('9');
 
   // Bulk update state
   const [bulkRange, setBulkRange] = useState('');
@@ -136,50 +120,25 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     window.setTimeout(() => setToast(null), 4500);
   };
 
-  const selectedPlotProject = useMemo(
-    () => projects.find((p) => p.id === selectedPlotProjectId) ?? null,
-    [projects, selectedPlotProjectId]
-  );
-  const isCanonicalPlotProject =
-    selectedPlotProjectId === 'mayur-vantara' || Boolean(selectedPlotProject?.isCanonical);
-
-  const loadPlotsForSelection = useCallback(async (projectId: string) => {
-    if (projectId === 'mayur-vantara') {
-      const pRes = await fetchAdminPlots();
-      setPlots(pRes.plots);
-    } else {
-      const pRes = await fetchAdminProjectPlots(projectId);
-      setPlots(pRes.plots);
-    }
-  }, []);
-
   const loadAllAdminData = useCallback(async () => {
     try {
-      const [projRes, eRes, vRes, sRes, aRes] = await Promise.all([
-        fetchAdminProjects(),
+      const [pRes, eRes, vRes, sRes, aRes] = await Promise.all([
+        fetchAdminPlots(),
         fetchAdminEnquiries(),
         fetchAdminSiteVisits(),
         fetchAdminSettings(),
         fetchAdminAudit(),
       ]);
-      setProjects(projRes.projects);
+      setPlots(pRes.plots);
       setEnquiries(eRes.enquiries);
       setVisits(vRes.siteVisits);
       setSettings(sRes);
       setGhlConfigured(sRes.ghlConfigured);
       setAuditLog(aRes.auditLog);
-      await loadPlotsForSelection(selectedPlotProjectId);
     } catch (err) {
       flash('err', err instanceof Error ? err.message : 'Failed to load admin data.');
     }
-  }, [loadPlotsForSelection, selectedPlotProjectId]);
-
-  useEffect(() => {
-    if (!authenticated) return;
-    loadPlotsForSelection(selectedPlotProjectId).catch((err) => {
-      flash('err', err instanceof Error ? err.message : 'Could not load project plots.');
-    });
-  }, [authenticated, selectedPlotProjectId, loadPlotsForSelection]);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -283,72 +242,20 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
         flash('err', 'Rate per sq. yd. must be a valid non-negative number.');
         return;
       }
-      if (isCanonicalPlotProject) {
-        await updateAdminPlot(editingPlot.plotNumber, {
-          status: editStatus,
-          colorKey: editColor,
-          pricePerSqYd: rateNum,
-          isPremium: editPremium,
-          dimensionsLabel: editDims,
-          privateNotes: editNotes,
-        });
-      } else {
-        await updateAdminProjectPlot(selectedPlotProjectId, editingPlot.plotNumber, {
-          status: editStatus,
-          colorKey: editColor,
-          pricePerSqYd: rateNum,
-          isPremium: editPremium,
-          dimensionsLabel: editDims,
-          privateNotes: editNotes,
-        });
-      }
+      await updateAdminPlot(editingPlot.plotNumber, {
+        status: editStatus,
+        colorKey: editColor,
+        pricePerSqYd: rateNum,
+        isPremium: editPremium,
+        dimensionsLabel: editDims,
+        privateNotes: editNotes,
+      });
       setEditingPlot(null);
       await loadAllAdminData();
       onDataChanged();
       flash('ok', `Plot #${editingPlot.plotNumber} updated.`);
     } catch (err) {
       flash('err', err instanceof Error ? err.message : 'Could not update plot.');
-    }
-  };
-
-  const handleAddCustomProjectPlots = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isCanonicalPlotProject) return;
-    const startPlotNumber = Number(newPlotStart);
-    const endPlotNumber = Number(newPlotEnd || newPlotStart);
-    const areaSqYd = Number(newPlotArea);
-    const roadWidthMtr = Number(newPlotRoad);
-    if (!Number.isInteger(startPlotNumber) || startPlotNumber < 1) {
-      flash('err', 'Enter a valid starting plot number.');
-      return;
-    }
-    try {
-      const res = await createAdminProjectPlots(selectedPlotProjectId, {
-        startPlotNumber,
-        endPlotNumber: Number.isInteger(endPlotNumber) ? endPlotNumber : startPlotNumber,
-        areaSqYd: Number.isFinite(areaSqYd) && areaSqYd >= 10 ? areaSqYd : 180,
-        zone: newPlotZone.trim() || 'Phase 1',
-        roadWidthMtr: Number.isFinite(roadWidthMtr) && roadWidthMtr >= 3 ? roadWidthMtr : 9,
-        status: 'available',
-        colorKey: 'color_1',
-      });
-      await loadAllAdminData();
-      onDataChanged();
-      flash('ok', `Added ${res.added} plot(s) (total: ${res.total}).`);
-    } catch (err) {
-      flash('err', err instanceof Error ? err.message : 'Could not add plots.');
-    }
-  };
-
-  const handleDeleteCustomPlot = async (plotNumber: number) => {
-    if (isCanonicalPlotProject) return;
-    try {
-      await deleteAdminProjectPlot(selectedPlotProjectId, plotNumber);
-      await loadAllAdminData();
-      onDataChanged();
-      flash('ok', `Plot #${plotNumber} removed.`);
-    } catch (err) {
-      flash('err', err instanceof Error ? err.message : 'Could not delete plot.');
     }
   };
 
@@ -579,8 +486,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
               <div className="flex flex-wrap items-center gap-1">
                 {(
                   [
-                    ['projects', `Projects (${projects.length})`],
-                    ['plots', `Plots (${plots.length})`],
+                    ['plots', `Plots (852)`],
                     ['enquiries', `Enquiries (${enquiries.length})`],
                     ['visits', `Site Visits (${visits.length})`],
                     ['settings', 'Pricing & Colors'],
@@ -616,52 +522,10 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
 
             {/* Content Area */}
             <div className="flex-1 overflow-auto p-5 space-y-6">
-              {/* TAB: PROJECTS */}
-              {activeTab === 'projects' && (
-                <AdminProjectsTab
-                  projects={projects}
-                  onRefresh={async () => {
-                    await loadAllAdminData();
-                    onDataChanged();
-                  }}
-                  onNotify={flash}
-                  onManageProjectPlots={(projectId) => {
-                    setSelectedPlotProjectId(projectId);
-                    setActiveTab('plots');
-                  }}
-                />
-              )}
-
               {/* TAB: PLOTS */}
               {activeTab === 'plots' && (
                 <>
-                  {/* Project Selector */}
-                  <div className="bg-white p-3.5 rounded-xl border border-[#173B29]/12 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 flex-wrap">
-                      <label className="text-xs font-semibold text-[#173B29]">
-                        Active Project Inventory:
-                      </label>
-                      <select
-                        value={selectedPlotProjectId}
-                        onChange={(e) => setSelectedPlotProjectId(e.target.value)}
-                        className="px-3 py-1.5 text-xs font-semibold bg-[#F7F5EC] border border-[#173B29]/25 rounded-lg text-[#173B29]"
-                      >
-                        {projects.map((proj) => (
-                          <option key={proj.id} value={proj.id}>
-                            {proj.name} ({proj.plotSummary.total} plots)
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <span className="text-[11px] text-[#85877F]">
-                      {isCanonicalPlotProject
-                        ? 'Canonical 852-plot Mayur Vantara layout'
-                        : 'Custom project inventory — add, edit, or remove plots below'}
-                    </span>
-                  </div>
-
-                  {/* Bulk update form (canonical Mayur Vantara) or Add-Plots form (custom projects) */}
-                  {isCanonicalPlotProject ? (
+                  {/* Bulk update form */}
                   <form
                     onSubmit={handleBulkSubmit}
                     className="bg-white p-4 rounded-xl border border-[#173B29]/12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
@@ -730,79 +594,6 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                       Apply Bulk Update
                     </button>
                   </form>
-                  ) : (
-                  <form
-                    onSubmit={handleAddCustomProjectPlots}
-                    className="bg-white p-4 rounded-xl border border-[#173B29]/12 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-end"
-                  >
-                    <div>
-                      <label className="block text-[11px] font-semibold text-[#173B29] mb-1">
-                        Start Plot #
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        required
-                        value={newPlotStart}
-                        onChange={(e) => setNewPlotStart(e.target.value)}
-                        className="w-full px-3 py-2 text-xs bg-[#F7F5EC] border border-[#173B29]/20 rounded tabular-nums"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-[#173B29] mb-1">
-                        End Plot #
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        value={newPlotEnd}
-                        onChange={(e) => setNewPlotEnd(e.target.value)}
-                        className="w-full px-3 py-2 text-xs bg-[#F7F5EC] border border-[#173B29]/20 rounded tabular-nums"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-[#173B29] mb-1">
-                        Area (Sq. Yd.)
-                      </label>
-                      <input
-                        type="number"
-                        min={10}
-                        value={newPlotArea}
-                        onChange={(e) => setNewPlotArea(e.target.value)}
-                        className="w-full px-3 py-2 text-xs bg-[#F7F5EC] border border-[#173B29]/20 rounded tabular-nums"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-[#173B29] mb-1">
-                        Zone / Phase
-                      </label>
-                      <input
-                        type="text"
-                        value={newPlotZone}
-                        onChange={(e) => setNewPlotZone(e.target.value)}
-                        className="w-full px-3 py-2 text-xs bg-[#F7F5EC] border border-[#173B29]/20 rounded"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-[#173B29] mb-1">
-                        Road (mtr)
-                      </label>
-                      <input
-                        type="number"
-                        min={3}
-                        value={newPlotRoad}
-                        onChange={(e) => setNewPlotRoad(e.target.value)}
-                        className="w-full px-3 py-2 text-xs bg-[#F7F5EC] border border-[#173B29]/20 rounded tabular-nums"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="py-2 px-4 text-xs font-semibold text-white bg-[#173B29] hover:bg-[#092B1B] rounded cursor-pointer"
-                    >
-                      Add Plot(s)
-                    </button>
-                  </form>
-                  )}
 
                   {/* Search + table */}
                   <div className="bg-white rounded-xl border border-[#173B29]/12 overflow-hidden">
@@ -871,25 +662,14 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                                     ? `${formatINR(p.pricePerSqYd)} / ${formatINR(p.totalPrice || 0)}`
                                     : '—'}
                                 </td>
-                                <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                                  <div className="inline-flex items-center gap-1.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => openPlotEditor(p)}
-                                      className="px-2.5 py-1 text-xs font-semibold text-[#173B29] bg-[#ECE9D8] hover:bg-[#DFDAC3] rounded cursor-pointer"
-                                    >
-                                      Edit
-                                    </button>
-                                    {!isCanonicalPlotProject && (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleDeleteCustomPlot(p.plotNumber)}
-                                        className="px-2 py-1 text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] rounded cursor-pointer"
-                                      >
-                                        Delete
-                                      </button>
-                                    )}
-                                  </div>
+                                <td className="py-2.5 px-3 text-right">
+                                  <button
+                                    type="button"
+                                    onClick={() => openPlotEditor(p)}
+                                    className="px-2.5 py-1 text-xs font-semibold text-[#173B29] bg-[#ECE9D8] hover:bg-[#DFDAC3] rounded cursor-pointer"
+                                  >
+                                    Edit
+                                  </button>
                                 </td>
                               </tr>
                             );

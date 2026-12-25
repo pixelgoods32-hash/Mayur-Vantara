@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { TOTAL_PLOTS } from '../constants.ts';
 import { isGhlConfigured, syncEnquiryToGhl, type FetchImpl } from '../crm/ghl.ts';
 import type { AppContextEnv } from '../env.ts';
-import { requireAdmin, requireCloudflareAccessIfEnabled } from '../middleware/auth.ts';
+import { createRequireAdmin } from '../middleware/auth.ts';
 import { readJsonBodySafe, verifyCsrfOrigin } from '../middleware/security.ts';
 import { createD1Repositories } from '../repositories/d1/index.ts';
 import {
@@ -14,10 +14,16 @@ import {
   settingsSchema,
 } from '../schemas/validation.ts';
 
-export function createAdminRoutes(options?: { crmFetch?: FetchImpl }) {
+export function createAdminRoutes(options?: {
+  crmFetch?: FetchImpl;
+  jwksFetch?: typeof fetch;
+}) {
   const app = new Hono<AppContextEnv>();
+  const requireAdmin = createRequireAdmin({ jwksFetch: options?.jwksFetch });
+  const actorUserId = (admin?: { userId: string; authMode: 'cloudflare_access' | 'password' }) =>
+    admin?.authMode === 'password' ? admin.userId : undefined;
 
-  app.use('*', requireCloudflareAccessIfEnabled, requireAdmin, verifyCsrfOrigin);
+  app.use('*', requireAdmin, verifyCsrfOrigin);
 
   app.get('/plots', async (c) => {
     const repos = createD1Repositories(c.env.DB);
@@ -74,7 +80,7 @@ export function createAdminRoutes(options?: { crmFetch?: FetchImpl }) {
 
     await repos.audit.append({
       timestamp: now,
-      actorUserId: c.get('admin')?.userId,
+      actorUserId: actorUserId(c.get('admin')),
       action: 'PLOT_UPDATED',
       entityType: 'plot',
       entityId: String(num),
@@ -100,7 +106,7 @@ export function createAdminRoutes(options?: { crmFetch?: FetchImpl }) {
 
     await repos.audit.append({
       timestamp: now,
-      actorUserId: c.get('admin')?.userId,
+      actorUserId: actorUserId(c.get('admin')),
       action: 'BULK_PLOT_UPDATE',
       entityType: 'plot',
       detail: `Bulk updated ${count} plot(s).`,
@@ -146,7 +152,7 @@ export function createAdminRoutes(options?: { crmFetch?: FetchImpl }) {
 
     await repos.audit.append({
       timestamp: now,
-      actorUserId: c.get('admin')?.userId,
+      actorUserId: actorUserId(c.get('admin')),
       action: 'ENQUIRY_UPDATED',
       entityType: 'enquiry',
       entityId: updated.id,
@@ -170,7 +176,7 @@ export function createAdminRoutes(options?: { crmFetch?: FetchImpl }) {
 
     await repos.audit.append({
       timestamp: now,
-      actorUserId: c.get('admin')?.userId,
+      actorUserId: actorUserId(c.get('admin')),
       action: 'CRM_SYNC_RETRY',
       entityType: 'enquiry',
       entityId: item.id,
@@ -214,7 +220,7 @@ export function createAdminRoutes(options?: { crmFetch?: FetchImpl }) {
 
     await repos.audit.append({
       timestamp: now,
-      actorUserId: c.get('admin')?.userId,
+      actorUserId: actorUserId(c.get('admin')),
       action: 'SITE_VISIT_UPDATED',
       entityType: 'site_visit',
       entityId: updated.id,
@@ -273,7 +279,7 @@ export function createAdminRoutes(options?: { crmFetch?: FetchImpl }) {
 
     await repos.audit.append({
       timestamp: now,
-      actorUserId: c.get('admin')?.userId,
+      actorUserId: actorUserId(c.get('admin')),
       action: 'SETTINGS_UPDATED',
       entityType: 'settings',
       entityId: '1',

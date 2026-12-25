@@ -21,7 +21,7 @@ import {
 } from '../constants.ts';
 import { isGhlConfigured } from '../crm/ghl.ts';
 import type { AppContextEnv, WorkerEnv } from '../env.ts';
-import { requireAdmin, requireCloudflareAccessIfEnabled } from '../middleware/auth.ts';
+import { createRequireAdmin } from '../middleware/auth.ts';
 import { createD1RateLimiter } from '../middleware/rateLimit.ts';
 import { logEvent, readJsonBodySafe, verifyCsrfOrigin } from '../middleware/security.ts';
 import { createD1Repositories } from '../repositories/d1/index.ts';
@@ -36,13 +36,14 @@ function getEnvAdminPassword(env: WorkerEnv): string | null {
 }
 
 function isFirstRunSetupAllowed(env: WorkerEnv): boolean {
-  // Public first-run setup is ALWAYS disabled in production
-  if (env.ENVIRONMENT === 'production') return false;
+  if (env.REQUIRE_CF_ACCESS === 'true') return false;
+  if (env.ENVIRONMENT === 'production' || env.ENVIRONMENT === 'staging') return false;
   return env.ALLOW_FIRST_RUN_SETUP === 'true';
 }
 
-export function createAdminAuthRoutes() {
+export function createAdminAuthRoutes(options?: { jwksFetch?: typeof fetch }) {
   const app = new Hono<AppContextEnv>();
+  const requireAdmin = createRequireAdmin({ jwksFetch: options?.jwksFetch });
   const authLimiter = createD1RateLimiter({
     bucketPrefix: 'auth',
     windowMs: 15 * 60 * 1000,
@@ -50,16 +51,21 @@ export function createAdminAuthRoutes() {
     message: 'Too many authentication attempts. Please try again later.',
   });
 
-  app.use('*', requireCloudflareAccessIfEnabled);
-
-  // Minimal unauthenticated status (does not disclose CRM secrets or config in production)
   app.get('/status', async (c) => {
+    if (c.env.REQUIRE_CF_ACCESS === 'true') {
+      return c.json({
+        authMode: 'cloudflare_access',
+        setupRequired: false,
+        envManaged: false,
+      });
+    }
     const repos = createD1Repositories(c.env.DB);
     const envConfigured = Boolean(getEnvAdminPassword(c.env));
     const user = await repos.admin.findUserById(PRIMARY_ADMIN_ID);
     const claimed = Boolean(user?.passwordHash);
     const setupAllowed = isFirstRunSetupAllowed(c.env);
     return c.json({
+      authMode: 'password',
       setupRequired: !envConfigured && !claimed && setupAllowed,
       envManaged: envConfigured,
     });
@@ -69,14 +75,19 @@ export function createAdminAuthRoutes() {
     const admin = c.get('admin')!;
     return c.json({
       authenticated: true,
+      authMode: admin.authMode,
+      email: admin.email,
       role: admin.role,
-      envManaged: Boolean(getEnvAdminPassword(c.env)),
+      envManaged: admin.authMode === 'password' && Boolean(getEnvAdminPassword(c.env)),
       ghlConfigured: isGhlConfigured(c.env),
       passwordVersion: admin.passwordVersion,
     });
   });
 
   app.post('/setup', authLimiter, verifyCsrfOrigin, async (c) => {
+    if (c.env.REQUIRE_CF_ACCESS === 'true') {
+      return c.json({ error: 'Authentication is managed by Cloudflare Access.' }, 403);
+    }
     if (!isFirstRunSetupAllowed(c.env)) {
       return c.json(
         { error: 'First-run setup is disabled. Configure ADMIN_PASSWORD via Worker secrets.' },
@@ -131,11 +142,17 @@ export function createAdminAuthRoutes() {
 
     const secure = isHttpsRequest(c.req.raw, c.env.ENVIRONMENT);
     c.header('Set-Cookie', buildSessionCookie(token, SESSION_TTL_MS, secure));
-    // Never return raw session token in JSON response
     return c.json({ ok: true }, 201);
   });
 
   app.post('/login', authLimiter, verifyCsrfOrigin, async (c) => {
+    if (c.env.REQUIRE_CF_ACCESS === 'true') {
+      return c.json(
+        { error: 'Password sign-in is disabled. Authenticate via Cloudflare Access.' },
+        409
+      );
+    }
+
     const bodyRes = await readJsonBodySafe(c.req.raw);
     if (!bodyRes.ok) return c.json({ error: bodyRes.error }, bodyRes.status);
 
@@ -151,7 +168,6 @@ export function createAdminAuthRoutes() {
     const repos = createD1Repositories(c.env.DB);
     const user = await repos.admin.ensurePrimaryUser(now);
 
-    // Account-level brute-force lockout (across all IPs)
     if (user.lockedUntil && new Date(user.lockedUntil).getTime() > Date.now()) {
       const retryAfter = Math.max(
         1,
@@ -219,11 +235,13 @@ export function createAdminAuthRoutes() {
 
     const secure = isHttpsRequest(c.req.raw, c.env.ENVIRONMENT);
     c.header('Set-Cookie', buildSessionCookie(token, SESSION_TTL_MS, secure));
-    // Never return raw session token in JSON response
     return c.json({ ok: true });
   });
 
   app.post('/logout', verifyCsrfOrigin, async (c) => {
+    if (c.env.REQUIRE_CF_ACCESS === 'true') {
+      return c.json({ ok: true, logoutUrl: '/cdn-cgi/access/logout' });
+    }
     const token = extractSessionToken(c.req.raw.headers);
     if (token) {
       const tokenHash = await sha256Hex(token);
@@ -236,6 +254,9 @@ export function createAdminAuthRoutes() {
   });
 
   app.post('/change-password', requireAdmin, verifyCsrfOrigin, authLimiter, async (c) => {
+    if (c.env.REQUIRE_CF_ACCESS === 'true') {
+      return c.json({ error: 'Authentication is managed by Cloudflare Access.' }, 400);
+    }
     if (getEnvAdminPassword(c.env)) {
       return c.json(
         { error: 'Password is managed via Worker secret ADMIN_PASSWORD. Update it via Wrangler.' },

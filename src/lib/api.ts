@@ -64,8 +64,14 @@ async function handleJson<T>(res: Response): Promise<T> {
   return data as T;
 }
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+
+function apiUrl(path: string): string {
+  return `${API_BASE}${path}`;
+}
+
 export async function fetchPublicConfig(): Promise<PublicConfig> {
-  const res = await fetch('/api/config', { credentials: 'same-origin' });
+  const res = await fetch(apiUrl('/api/config'), { credentials: 'same-origin' });
   return handleJson<PublicConfig>(res);
 }
 
@@ -76,13 +82,13 @@ export async function fetchPlots(params?: Record<string, string | number | boole
       if (v !== undefined && v !== '' && v !== 'all') qs.set(k, String(v));
     }
   }
-  const url = `/api/plots${qs.toString() ? `?${qs.toString()}` : ''}`;
+  const url = apiUrl(`/api/plots${qs.toString() ? `?${qs.toString()}` : ''}`);
   const res = await fetch(url, { credentials: 'same-origin' });
   return handleJson<PlotsApiResponse>(res);
 }
 
 export async function fetchMasterPlan(): Promise<MasterPlanApiResponse> {
-  const res = await fetch('/api/master-plan', { credentials: 'same-origin' });
+  const res = await fetch(apiUrl('/api/master-plan'), { credentials: 'same-origin' });
   return handleJson<MasterPlanApiResponse>(res);
 }
 
@@ -96,7 +102,7 @@ export async function submitEnquiry(payload: {
   preferredContact: 'phone' | 'whatsapp' | 'email';
   website_url?: string;
 }): Promise<{ ok: boolean; id: string; message: string }> {
-  const res = await fetch('/api/enquiries', {
+  const res = await fetch(apiUrl('/api/enquiries'), {
     method: 'POST',
     credentials: 'same-origin',
     headers: buildHeaders(true),
@@ -117,7 +123,7 @@ export async function submitSiteVisit(payload: {
   notes: string;
   website_url?: string;
 }): Promise<{ ok: boolean; id: string; message: string }> {
-  const res = await fetch('/api/site-visits', {
+  const res = await fetch(apiUrl('/api/site-visits'), {
     method: 'POST',
     credentials: 'same-origin',
     headers: buildHeaders(true),
@@ -128,21 +134,25 @@ export async function submitSiteVisit(payload: {
 
 // Admin API helpers
 export async function fetchAdminAuthStatus(): Promise<{
+  authMode?: 'cloudflare_access' | 'password';
   setupRequired: boolean;
   envManaged: boolean;
-  ghlConfigured: boolean;
+  ghlConfigured?: boolean;
 }> {
-  const res = await fetch('/api/admin/auth/status', { credentials: 'same-origin' });
+  const res = await fetch(apiUrl('/api/admin/auth/status'), { credentials: 'same-origin' });
   return handleJson(res);
 }
 
 export async function fetchAdminMe(): Promise<{
   authenticated: boolean;
+  authMode?: 'cloudflare_access' | 'password';
+  email?: string | null;
+  role?: string;
   envManaged: boolean;
   ghlConfigured: boolean;
   passwordVersion: number;
 }> {
-  const res = await fetch('/api/admin/auth/me', {
+  const res = await fetch(apiUrl('/api/admin/auth/me'), {
     credentials: 'same-origin',
     headers: buildHeaders(false),
   });

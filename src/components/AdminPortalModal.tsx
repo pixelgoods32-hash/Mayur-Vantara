@@ -75,6 +75,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   const [authChecking, setAuthChecking] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [setupRequired, setSetupRequired] = useState(false);
+  const [authMode, setAuthMode] = useState<'cloudflare_access' | 'password'>('password');
   const [envManaged, setEnvManaged] = useState(false);
   const [ghlConfigured, setGhlConfigured] = useState(false);
 
@@ -147,9 +148,10 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     Promise.all([fetchAdminAuthStatus(), fetchAdminMe().catch(() => null)])
       .then(([status, me]) => {
         if (!active) return;
+        setAuthMode(status.authMode ?? me?.authMode ?? 'password');
         setSetupRequired(status.setupRequired);
         setEnvManaged(status.envManaged);
-        setGhlConfigured(status.ghlConfigured);
+        setGhlConfigured(Boolean(me?.ghlConfigured ?? status.ghlConfigured));
         if (me?.authenticated) {
           setAuthenticated(true);
           void loadAllAdminData();
@@ -387,6 +389,25 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
         {/* Body */}
         {authChecking ? (
           <div className="p-12 text-center text-sm text-[#85877F]">Checking session status...</div>
+        ) : !authenticated && authMode === 'cloudflare_access' ? (
+          <div className="p-8 sm:p-12 flex items-center justify-center">
+            <div className="w-full max-w-md bg-white border border-[#173B29]/15 rounded-xl p-6 sm:p-8 space-y-4 text-center">
+              <h3 className="font-display text-2xl text-[#173B29]">
+                Protected by Cloudflare Access
+              </h3>
+              <p className="text-xs text-[#85877F] leading-relaxed">
+                This private administration portal requires verification through your authorized
+                Cloudflare Access account. Please sign in through Access and reload this page.
+              </p>
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-5 py-2.5 text-sm font-semibold text-white bg-[#173B29] hover:bg-[#092B1B] rounded-lg cursor-pointer"
+              >
+                Return to Website
+              </button>
+            </div>
+          </div>
         ) : !authenticated ? (
           <div className="p-8 sm:p-12 flex items-center justify-center">
             <form

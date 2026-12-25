@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Navbar } from './components/Navbar.tsx';
 import { HeroSection } from './components/HeroSection.tsx';
 import { HighlightsSection } from './components/HighlightsSection.tsx';
@@ -24,7 +24,19 @@ import {
 import type { PlotColorOption, PublicConfig, PublicPlotRecord } from './shared/types.ts';
 import { DEFAULT_PLOT_COLORS } from './shared/brochureData.ts';
 
+// Kept completely out of the public homepage entry bundle; loaded ONLY on direct /admin visits.
+const LazyAdminPortalModal = lazy(() =>
+  import('./components/AdminPortalModal.tsx').then((m) => ({ default: m.AdminPortalModal }))
+);
+
+function isAdminPath(): boolean {
+  if (typeof window === 'undefined') return false;
+  const p = window.location.pathname.replace(/\/+$/, '');
+  return p === '/admin';
+}
+
 export default function App() {
+  const [adminRouteActive, setAdminRouteActive] = useState<boolean>(() => isAdminPath());
   const [config, setConfig] = useState<PublicConfig | null>(null);
   const [plots, setPlots] = useState<PublicPlotRecord[]>([]);
   const [masterPlanPlots, setMasterPlanPlots] = useState<MasterPlanApiPlot[]>([]);
@@ -74,6 +86,19 @@ export default function App() {
   useEffect(() => {
     void loadLiveData();
   }, [loadLiveData]);
+
+  useEffect(() => {
+    const onPopState = () => setAdminRouteActive(isAdminPath());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const handleCloseAdmin = useCallback(() => {
+    setAdminRouteActive(false);
+    if (isAdminPath()) {
+      window.history.replaceState({}, '', '/');
+    }
+  }, []);
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
@@ -175,6 +200,24 @@ export default function App() {
           scrollToSection('contact');
         }}
       />
+
+      {adminRouteActive && (
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 text-sm text-white">
+              Loading private console...
+            </div>
+          }
+        >
+          <LazyAdminPortalModal
+            open={adminRouteActive}
+            onClose={handleCloseAdmin}
+            onDataChanged={() => {
+              void loadLiveData();
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

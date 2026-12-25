@@ -1,31 +1,50 @@
-# Mayur Vantara API — Cloudflare Workers configuration (ISOLATED PREPARATION ONLY)
-# Do NOT run `wrangler deploy` or create production D1 databases during Phase 5C-1.
+# Mayur Vantara API — Cloudflare Workers configuration (STAGING PREPARATION)
+# Do NOT deploy to production or change DNS during Phase 5C-2.
 
 name = "mayur-vantara-api"
 main = "src/index.ts"
 compatibility_date = "2025-04-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Non-secret environment configuration
+# Default local development vars
 [vars]
 ENVIRONMENT = "development"
 ALLOWED_ORIGINS = ""
-# Public first-run setup is ALWAYS disabled in production.
 ALLOW_FIRST_RUN_SETUP = "false"
-# Set to "true" when Cloudflare Access protects /admin and /api/admin/*
-REQUIRE_CF_ACCESS = "false"
+REQUIRE_CF_ACCESS = "true"
 
-# Placeholder D1 database binding — replace database_id ONLY during Phase 5C-2 staging setup.
+# Placeholder D1 database binding (replace with actual ID after creating DB in Cloudflare)
 [[d1_databases]]
 binding = "DB"
 database_name = "mayur-vantara-staging"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
-# Required secrets (configure via `wrangler secret put` — NEVER commit values here):
-# - ADMIN_PASSWORD   (minimum 12 characters recommended for production)
-# - GHL_API_KEY      (GoHighLevel Private Integration / LeadConnector v2 key)
-# - GHL_LOCATION_ID  (GoHighLevel Location ID)
-# Optional Cloudflare Access verification vars (Phase 5C-2):
-# - CF_ACCESS_TEAM_DOMAIN (e.g. "yourteam.cloudflareaccess.com")
-# - CF_ACCESS_AUD         (Application Audience tag)
+# =============================================================================
+# STAGING ENVIRONMENT (`wrangler deploy --env staging`)
+# =============================================================================
+[env.staging]
+name = "mayur-vantara-api-staging"
+
+[env.staging.vars]
+ENVIRONMENT = "staging"
+ALLOWED_ORIGINS = ""
+# Public first-run setup is ALWAYS disabled in staging and production
+ALLOW_FIRST_RUN_SETUP = "false"
+# Authoritative Zero Trust gate protecting /api/admin/*
+REQUIRE_CF_ACCESS = "true"
+# Populate with your Cloudflare Zero Trust values before staging deploy:
+CF_ACCESS_TEAM_DOMAIN = ""
+CF_ACCESS_AUD = ""
+ADMIN_ALLOWED_EMAILS = ""
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "mayur-vantara-staging"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Required Secrets — set ONLY via `wrangler secret put <NAME> --env staging`:
+# - GHL_API_KEY       (GoHighLevel Private Integration / LeadConnector v2 key)
+# - GHL_LOCATION_ID   (GoHighLevel Location ID)
+# (No ADMIN_PASSWORD needed when REQUIRE_CF_ACCESS = "true")

@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+
+# Replace YOUR_PRODUCTION_DOMAIN before final production launch
+# Sitemap: https://YOUR_PRODUCTION_DOMAIN/sitemap.xml

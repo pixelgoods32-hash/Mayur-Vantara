@@ -78,30 +78,36 @@ export const MapPlotsDrawer: React.FC<MapPlotsDrawerProps> = ({
 }) => {
   const [showFilters, setShowFilters] = useState(false);
 
-  const stats = useMemo(() => summarizePlotAvailability(plots), [plots]);
+  const safePlots = useMemo(() => (Array.isArray(plots) ? plots : []), [plots]);
+  const safePlotColors = useMemo(
+    () => (Array.isArray(plotColors) ? plotColors : []),
+    [plotColors]
+  );
+
+  const stats = useMemo(() => summarizePlotAvailability(safePlots), [safePlots]);
   const activeFilterCount = useMemo(
     () => countActivePlotFilters(criteria, pricingVisible),
     [criteria, pricingVisible]
   );
   const filteredPlots = useMemo(
-    () => filterAndSortPlots(plots, criteria, pricingVisible),
-    [plots, criteria, pricingVisible]
+    () => filterAndSortPlots(safePlots, criteria, pricingVisible),
+    [safePlots, criteria, pricingVisible]
   );
   const selectedPlot = useMemo(
     () =>
       selectedPlotNumber !== null
-        ? plots.find((p) => p.plotNumber === selectedPlotNumber) ?? null
+        ? safePlots.find((p) => p.plotNumber === selectedPlotNumber) ?? null
         : null,
-    [plots, selectedPlotNumber]
+    [safePlots, selectedPlotNumber]
   );
 
   const zones = useMemo(() => {
     const s = new Set<string>();
-    for (const p of plots) {
-      if (p.zone) s.add(p.zone);
+    for (const p of safePlots) {
+      if (p && p.zone) s.add(p.zone);
     }
     return Array.from(s).sort();
-  }, [plots]);
+  }, [safePlots]);
 
   if (!open) return null;
 
@@ -168,7 +174,7 @@ export const MapPlotsDrawer: React.FC<MapPlotsDrawerProps> = ({
           }`}
         >
           <List className="w-3.5 h-3.5" />
-          <span>Plots ({plots.length})</span>
+          <span>Plots ({safePlots.length})</span>
         </button>
         <button
           type="button"
@@ -326,7 +332,7 @@ export const MapPlotsDrawer: React.FC<MapPlotsDrawerProps> = ({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         const n = Number(criteria.search.replace(/[^0-9]/g, ''));
-                        if (Number.isInteger(n) && n > 0 && plots.some((p) => p.plotNumber === n)) {
+                        if (Number.isInteger(n) && n > 0 && safePlots.some((p) => p.plotNumber === n)) {
                           onLocatePlot(n);
                         }
                       }
@@ -410,7 +416,7 @@ export const MapPlotsDrawer: React.FC<MapPlotsDrawerProps> = ({
                       className="mt-1 w-full min-h-[34px] px-2 text-xs bg-[#F7F5EC] border border-[#173B29]/20 rounded-md text-[#173B29]"
                     >
                       <option value="all">All categories</option>
-                      {plotColors.map((c) => (
+                      {safePlotColors.map((c) => (
                         <option key={c.key} value={c.key}>
                           {c.label}
                         </option>
@@ -436,7 +442,7 @@ export const MapPlotsDrawer: React.FC<MapPlotsDrawerProps> = ({
             {/* Plot Results List */}
             {loading ? (
               <div className="py-8 text-center text-xs text-[#85877F]">Loading plot inventory…</div>
-            ) : plots.length === 0 ? (
+            ) : safePlots.length === 0 ? (
               <div className="bg-white rounded-xl border border-[#173B29]/12 p-4 text-center space-y-2.5">
                 <p className="text-xs text-[#343A35]/85 leading-relaxed">
                   Plot inventory for <strong>{activeProject.name}</strong> has not been published yet.
@@ -546,7 +552,7 @@ export const MapPlotsDrawer: React.FC<MapPlotsDrawerProps> = ({
           <div className="p-3">
             {isCanonical ? (
               <AreaStatementView
-                plots={plots}
+                plots={safePlots}
                 searchQuery={criteria.search}
                 onSelectPlotNumber={(num) => {
                   onLocatePlot(num);
@@ -557,15 +563,15 @@ export const MapPlotsDrawer: React.FC<MapPlotsDrawerProps> = ({
             ) : (
               <div className="bg-white rounded-xl border border-[#173B29]/12 p-4 space-y-2 text-xs">
                 <h4 className="font-display text-lg text-[#173B29]">Area Statement</h4>
-                {plots.length === 0 ? (
+                {safePlots.length === 0 ? (
                   <p className="text-[#85877F]">
                     No plot area schedule has been added for {activeProject.name} yet.
                   </p>
                 ) : (
                   <p className="text-[#343A35]">
-                    {plots.length} plots registered totaling{' '}
+                    {safePlots.length} plots registered totaling{' '}
                     <strong className="tabular-nums">
-                      {plots.reduce((sum, p) => sum + p.areaSqYd, 0).toFixed(0)} Sq. Yds.
+                      {safePlots.reduce((sum, p) => sum + p.areaSqYd, 0).toFixed(0)} Sq. Yds.
                     </strong>
                   </p>
                 )}

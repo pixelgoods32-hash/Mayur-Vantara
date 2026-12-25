@@ -37,14 +37,18 @@ const LazyMasterPlan3D = lazy(() =>
 
 class MapErrorBoundary extends Component<
   { onFallback2D: () => void; onRetry: () => void; children: React.ReactNode },
-  { hasError: boolean; errorMessage: string | null }
+  { hasError: boolean; errorMessage: string | null; errorLocation: string | null }
 > {
   constructor(props: { onFallback2D: () => void; onRetry: () => void; children: React.ReactNode }) {
     super(props);
-    this.state = { hasError: false, errorMessage: null };
+    this.state = { hasError: false, errorMessage: null, errorLocation: null };
   }
 
-  static getDerivedStateFromError(error: unknown): { hasError: boolean; errorMessage: string | null } {
+  static getDerivedStateFromError(error: unknown): {
+    hasError: boolean;
+    errorMessage: string | null;
+    errorLocation: string | null;
+  } {
     const raw =
       error instanceof Error
         ? error.message
@@ -52,7 +56,17 @@ class MapErrorBoundary extends Component<
           ? error
           : null;
     const clean = raw ? raw.replace(/\s+/g, ' ').trim().slice(0, 140) : null;
-    return { hasError: true, errorMessage: clean };
+    let errorLocation: string | null = null;
+    if (error instanceof Error && typeof error.stack === 'string') {
+      const lines = error.stack.split('\n').map((l) => l.trim()).filter(Boolean);
+      const frame = lines.find((l) => l.startsWith('at ') || l.includes('://'));
+      if (frame) {
+        errorLocation = frame
+          .replace(/https?:\/\/[^/\s]+/g, '')
+          .slice(0, 140);
+      }
+    }
+    return { hasError: true, errorMessage: clean, errorLocation };
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
@@ -60,7 +74,7 @@ class MapErrorBoundary extends Component<
   }
 
   private handleRetry = () => {
-    this.setState({ hasError: false, errorMessage: null });
+    this.setState({ hasError: false, errorMessage: null, errorLocation: null });
     this.props.onRetry();
   };
 
@@ -74,10 +88,13 @@ class MapErrorBoundary extends Component<
             Your device could not initialize the interactive satellite map. You can still inspect
             all 852 verified plots in the standalone 2D plan.
           </p>
-          {this.state.errorMessage && (
-            <p className="text-[11px] text-[#85877F]/90 bg-[#F7F5EC] border border-[#173B29]/10 rounded-md px-3 py-1.5 max-w-md break-words">
-              {this.state.errorMessage}
-            </p>
+          {(this.state.errorMessage || this.state.errorLocation) && (
+            <div className="text-[11px] text-[#85877F]/90 bg-[#F7F5EC] border border-[#173B29]/10 rounded-md px-3 py-1.5 max-w-md break-words space-y-0.5">
+              {this.state.errorMessage && <div>{this.state.errorMessage}</div>}
+              {this.state.errorLocation && (
+                <div className="text-[10px] opacity-80 font-mono">{this.state.errorLocation}</div>
+              )}
+            </div>
           )}
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
             <button

@@ -80,11 +80,15 @@ export default function App() {
         fetchMasterPlan(),
       ]);
       setConfig(cfgRes);
-      setProjects(projectsRes.projects);
-      setPlots(plotsRes.plots);
-      setSummary(plotsRes.summary);
-      setMasterPlanPlots(mpRes.plots);
-      setPlotColors(cfgRes.plotColors);
+      setProjects(Array.isArray(projectsRes?.projects) ? projectsRes.projects : []);
+      setPlots(Array.isArray(plotsRes?.plots) ? plotsRes.plots : []);
+      setSummary(plotsRes?.summary);
+      setMasterPlanPlots(Array.isArray(mpRes?.plots) ? mpRes.plots : []);
+      setPlotColors(
+        Array.isArray(cfgRes?.plotColors) && cfgRes.plotColors.length > 0
+          ? cfgRes.plotColors
+          : DEFAULT_PLOT_COLORS
+      );
     } catch (err) {
       setDataError(
         err instanceof Error

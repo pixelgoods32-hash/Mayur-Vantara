@@ -405,7 +405,10 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
     fetchPublicProjectPlots(drawerProject.id)
       .then((res) => {
         if (!cancelled) {
-          setCustomPlotsCache((prev) => ({ ...prev, [drawerProject.id]: res.plots }));
+          setCustomPlotsCache((prev) => ({
+            ...prev,
+            [drawerProject.id]: Array.isArray(res?.plots) ? res.plots : [],
+          }));
         }
       })
       .catch(() => {
@@ -421,9 +424,19 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
     };
   }, [isCanonicalActive, drawerProject.id, customPlotsCache]);
 
+  const safeMasterPlanPlots = useMemo(
+    () => (Array.isArray(masterPlanPlots) ? masterPlanPlots : []),
+    [masterPlanPlots]
+  );
+  const safeCanonicalPlots = useMemo(
+    () => (Array.isArray(canonicalPlots) ? canonicalPlots : []),
+    [canonicalPlots]
+  );
   const drawerPlots = isCanonicalActive
-    ? canonicalPlots
-    : customPlotsCache[drawerProject.id] ?? [];
+    ? safeCanonicalPlots
+    : Array.isArray(customPlotsCache[drawerProject.id])
+      ? customPlotsCache[drawerProject.id]
+      : [];
 
   const activeFilterCount = useMemo(
     () => countActivePlotFilters(criteria, pricingVisible),
@@ -432,8 +445,8 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
 
   const matchingPlotSet = useMemo(() => {
     if (activeFilterCount === 0) return null;
-    return getMatchingPlotNumberSet(masterPlanPlots, criteria, pricingVisible);
-  }, [activeFilterCount, masterPlanPlots, criteria, pricingVisible]);
+    return getMatchingPlotNumberSet(safeMasterPlanPlots, criteria, pricingVisible);
+  }, [activeFilterCount, safeMasterPlanPlots, criteria, pricingVisible]);
 
   const canonicalTransform = useMemo<GeoTransform>(
     () => ({
@@ -778,26 +791,31 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
     const map = mapRef.current;
     if (!map || !mapReady) return;
 
-    markersRef.current.forEach((m) => m.marker.remove());
-    markersRef.current = [];
+    try {
+      markersRef.current.forEach((m) => m.marker.remove());
+      markersRef.current = [];
 
-    const closeEnough = map.getZoom() >= PIN_HIDE_ZOOM;
-    visibleProjects.forEach((project) => {
-      const pinEl = createPinElement(project);
-      pinEl.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        flyToProject(project);
+      const closeEnough = map.getZoom() >= PIN_HIDE_ZOOM;
+      visibleProjects.forEach((project) => {
+        if (!isFiniteLngLat(project.coordinates)) return;
+        const pinEl = createPinElement(project);
+        pinEl.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          flyToProject(project);
+        });
+        const shouldHide =
+          closeEnough && (project.modelType === 'vantara_3d' || project.modelType === 'image_2d');
+        pinEl.style.opacity = shouldHide ? '0' : '1';
+        pinEl.style.pointerEvents = shouldHide ? 'none' : 'auto';
+
+        const marker = new Marker({ element: pinEl, anchor: 'bottom' })
+          .setLngLat([project.coordinates.lng, project.coordinates.lat])
+          .addTo(map);
+        markersRef.current.push({ marker, el: pinEl, projectId: project.id });
       });
-      const shouldHide =
-        closeEnough && (project.modelType === 'vantara_3d' || project.modelType === 'image_2d');
-      pinEl.style.opacity = shouldHide ? '0' : '1';
-      pinEl.style.pointerEvents = shouldHide ? 'none' : 'auto';
-
-      const marker = new Marker({ element: pinEl, anchor: 'bottom' })
-        .setLngLat([project.coordinates.lng, project.coordinates.lat])
-        .addTo(map);
-      markersRef.current.push({ marker, el: pinEl, projectId: project.id });
-    });
+    } catch (err) {
+      console.warn('[ProjectMapView] Failed to sync project pins:', err);
+    }
   }, [mapReady, visibleProjects, flyToProject]);
 
   // Sync custom uploaded 2D plan images for non-canonical projects

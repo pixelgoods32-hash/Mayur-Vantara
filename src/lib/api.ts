@@ -5,8 +5,11 @@ import type {
   PlotColorOption,
   PlotRecord,
   PlotStatus,
+  ProjectDefaultViewMode,
+  ProjectStatus,
   PublicConfig,
   PublicPlotRecord,
+  PublicProjectRecord,
   SiteVisitRecord,
 } from '../shared/types.ts';
 
@@ -90,6 +93,20 @@ export async function fetchPlots(params?: Record<string, string | number | boole
 export async function fetchMasterPlan(): Promise<MasterPlanApiResponse> {
   const res = await fetch(apiUrl('/api/master-plan'), { credentials: 'same-origin' });
   return handleJson<MasterPlanApiResponse>(res);
+}
+
+export async function fetchPublicProjects(): Promise<{ projects: PublicProjectRecord[] }> {
+  const res = await fetch(apiUrl('/api/projects'), { credentials: 'same-origin' });
+  return handleJson<{ projects: PublicProjectRecord[] }>(res);
+}
+
+export async function fetchPublicProjectPlots(
+  projectId: string
+): Promise<{ projectId: string; pricingVisible: boolean; plots: PublicPlotRecord[] }> {
+  const res = await fetch(apiUrl(`/api/projects/${encodeURIComponent(projectId)}/plots`), {
+    credentials: 'same-origin',
+  });
+  return handleJson(res);
 }
 
 export async function submitEnquiry(payload: {
@@ -338,6 +355,162 @@ export async function fetchAdminAudit(): Promise<{ auditLog: AuditLogEntry[] }> 
     credentials: 'same-origin',
     headers: buildHeaders(false),
   });
+  return handleJson(res);
+}
+
+export interface ProjectUpsertPayload {
+  name: string;
+  regionLabel: string;
+  corridorNote?: string;
+  summary?: string;
+  status: ProjectStatus;
+  coordinates: { lat: number; lng: number };
+  zoomTarget: number;
+  defaultViewMode?: ProjectDefaultViewMode;
+  rotationDeg?: number;
+  scaleMultiplier?: number;
+}
+
+export async function fetchAdminProjects(): Promise<{ projects: PublicProjectRecord[] }> {
+  const res = await fetch('/api/admin/projects', {
+    credentials: 'same-origin',
+    headers: buildHeaders(false),
+  });
+  return handleJson(res);
+}
+
+export async function createAdminProject(
+  payload: ProjectUpsertPayload
+): Promise<PublicProjectRecord> {
+  const res = await fetch('/api/admin/projects', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: buildHeaders(true),
+    body: JSON.stringify(payload),
+  });
+  return handleJson(res);
+}
+
+export async function updateAdminProject(
+  projectId: string,
+  patch: Partial<ProjectUpsertPayload & { planImageAspect: number | null }>
+): Promise<PublicProjectRecord> {
+  const res = await fetch(`/api/admin/projects/${encodeURIComponent(projectId)}`, {
+    method: 'PATCH',
+    credentials: 'same-origin',
+    headers: buildHeaders(true),
+    body: JSON.stringify(patch),
+  });
+  return handleJson(res);
+}
+
+export async function deleteAdminProject(projectId: string): Promise<{ ok: boolean; id: string }> {
+  const res = await fetch(`/api/admin/projects/${encodeURIComponent(projectId)}`, {
+    method: 'DELETE',
+    credentials: 'same-origin',
+    headers: buildHeaders(true),
+  });
+  return handleJson(res);
+}
+
+export async function uploadAdminProjectPlanImage(
+  projectId: string,
+  dataUrl: string,
+  aspectRatio?: number
+): Promise<PublicProjectRecord> {
+  const res = await fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/plan-image`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: buildHeaders(true),
+    body: JSON.stringify({ dataUrl, aspectRatio }),
+  });
+  return handleJson(res);
+}
+
+export async function deleteAdminProjectPlanImage(
+  projectId: string
+): Promise<PublicProjectRecord> {
+  const res = await fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/plan-image`, {
+    method: 'DELETE',
+    credentials: 'same-origin',
+    headers: buildHeaders(true),
+  });
+  return handleJson(res);
+}
+
+export async function fetchAdminProjectPlots(projectId: string): Promise<{
+  project: PublicProjectRecord;
+  plots: PlotRecord[];
+  pricingVisible: boolean;
+  plotColors: PlotColorOption[];
+}> {
+  const res = await fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/plots`, {
+    credentials: 'same-origin',
+    headers: buildHeaders(false),
+  });
+  return handleJson(res);
+}
+
+export async function createAdminProjectPlots(
+  projectId: string,
+  payload: {
+    startPlotNumber: number;
+    endPlotNumber?: number;
+    areaSqYd: number;
+    zone: string;
+    roadWidthMtr: number;
+    dimensionsLabel?: string;
+    status: PlotStatus;
+    colorKey: PlotColorKey;
+    pricePerSqYd?: number | null;
+    isPremium?: boolean;
+  }
+): Promise<{ ok: boolean; added: number; total: number }> {
+  const res = await fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/plots`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: buildHeaders(true),
+    body: JSON.stringify(payload),
+  });
+  return handleJson(res);
+}
+
+export async function updateAdminProjectPlot(
+  projectId: string,
+  plotNumber: number,
+  patch: Partial<{
+    status: PlotStatus;
+    colorKey: PlotColorKey;
+    pricePerSqYd: number | null;
+    dimensionsLabel: string;
+    isPremium: boolean;
+    privateNotes: string;
+  }>
+): Promise<PlotRecord> {
+  const res = await fetch(
+    `/api/admin/projects/${encodeURIComponent(projectId)}/plots/${plotNumber}`,
+    {
+      method: 'PATCH',
+      credentials: 'same-origin',
+      headers: buildHeaders(true),
+      body: JSON.stringify(patch),
+    }
+  );
+  return handleJson(res);
+}
+
+export async function deleteAdminProjectPlot(
+  projectId: string,
+  plotNumber: number
+): Promise<{ ok: boolean; plotNumber: number }> {
+  const res = await fetch(
+    `/api/admin/projects/${encodeURIComponent(projectId)}/plots/${plotNumber}`,
+    {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      headers: buildHeaders(true),
+    }
+  );
   return handleJson(res);
 }
 

@@ -27,6 +27,7 @@ interface MasterPlan3DProps {
   statusFilter: 'all' | PlotStatus;
   selectedPlotNumber: number | null;
   onSelectPlot: (plotNumber: number) => void;
+  fullScreen?: boolean;
 }
 
 type CameraPresetId = 'overview' | 'top' | 'entry' | 'highway' | 'clubhouse';
@@ -594,6 +595,7 @@ export const MasterPlan3D: React.FC<MasterPlan3DProps> = ({
   statusFilter,
   selectedPlotNumber,
   onSelectPlot,
+  fullScreen = false,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [showLabels, setShowLabels] = useState(true);
@@ -1550,7 +1552,11 @@ export const MasterPlan3D: React.FC<MasterPlan3DProps> = ({
   }, []);
 
   return (
-    <div className="relative w-full h-[430px] sm:h-[560px] lg:h-[620px] bg-[#EAE6D8] overflow-hidden select-none touch-none">
+    <div
+      className={`relative w-full ${
+        fullScreen ? 'h-full' : 'h-[430px] sm:h-[560px] lg:h-[620px]'
+      } bg-[#EAE6D8] overflow-hidden select-none touch-none`}
+    >
       <div ref={mountRef} className="w-full h-full touch-none" />
 
       <div className="absolute top-3 left-3 z-20 pointer-events-none px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#092B1B]/85 text-white text-[10px] sm:text-[11px] font-medium">

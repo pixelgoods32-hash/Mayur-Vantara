@@ -56,7 +56,7 @@ export const PlotDetailsModal: React.FC<PlotDetailsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#092B1B]/65 sm:p-6 animate-mv-fade"
+      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-[#092B1B]/65 sm:p-6 animate-mv-fade"
       role="dialog"
       aria-modal="true"
       aria-labelledby="plot-popup-title"

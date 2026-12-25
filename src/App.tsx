@@ -19,9 +19,15 @@ import {
   fetchMasterPlan,
   fetchPlots,
   fetchPublicConfig,
+  fetchPublicProjects,
   type MasterPlanApiPlot,
 } from './lib/api.ts';
-import type { PlotColorOption, PublicConfig, PublicPlotRecord } from './shared/types.ts';
+import type {
+  PlotColorOption,
+  PublicConfig,
+  PublicPlotRecord,
+  PublicProjectRecord,
+} from './shared/types.ts';
 import { DEFAULT_PLOT_COLORS } from './shared/brochureData.ts';
 
 // Kept completely out of the public homepage entry bundle; loaded ONLY on direct /admin visits.
@@ -38,6 +44,7 @@ function isAdminPath(): boolean {
 export default function App() {
   const [adminRouteActive, setAdminRouteActive] = useState<boolean>(() => isAdminPath());
   const [config, setConfig] = useState<PublicConfig | null>(null);
+  const [projects, setProjects] = useState<PublicProjectRecord[]>([]);
   const [plots, setPlots] = useState<PublicPlotRecord[]>([]);
   const [masterPlanPlots, setMasterPlanPlots] = useState<MasterPlanApiPlot[]>([]);
   const [plotColors, setPlotColors] = useState<PlotColorOption[]>(DEFAULT_PLOT_COLORS);
@@ -56,18 +63,24 @@ export default function App() {
   const [popupPlotNumber, setPopupPlotNumber] = useState<number | null>(null);
   const [popupFromPlan, setPopupFromPlan] = useState(false);
   const [contactPlotNumber, setContactPlotNumber] = useState<number | null>(null);
+  const [contactMessagePreset, setContactMessagePreset] = useState<{
+    text: string;
+    nonce: number;
+  } | null>(null);
   const [contactTabRequest, setContactTabRequest] = useState<'enquiry' | 'visit' | null>(null);
 
   const loadLiveData = useCallback(async () => {
     setLoading(true);
     setDataError(null);
     try {
-      const [cfgRes, plotsRes, mpRes] = await Promise.all([
+      const [cfgRes, projectsRes, plotsRes, mpRes] = await Promise.all([
         fetchPublicConfig(),
+        fetchPublicProjects().catch(() => ({ projects: [] as PublicProjectRecord[] })),
         fetchPlots(),
         fetchMasterPlan(),
       ]);
       setConfig(cfgRes);
+      setProjects(projectsRes.projects);
       setPlots(plotsRes.plots);
       setSummary(plotsRes.summary);
       setMasterPlanPlots(mpRes.plots);
@@ -122,14 +135,28 @@ export default function App() {
   }, []);
 
   const handleEnquirePlot = useCallback((plotNumber: number) => {
+    setPopupPlotNumber(null);
+    window.dispatchEvent(new CustomEvent('mv-exit-map-fullscreen'));
     setContactPlotNumber(plotNumber);
     setContactTabRequest('enquiry');
     scrollToSection('contact');
   }, []);
 
   const handleBookVisitPlot = useCallback((plotNumber?: number) => {
+    setPopupPlotNumber(null);
+    window.dispatchEvent(new CustomEvent('mv-exit-map-fullscreen'));
     if (plotNumber) setContactPlotNumber(plotNumber);
     setContactTabRequest('visit');
+    scrollToSection('contact');
+  }, []);
+
+  const handleRegisterProjectInterest = useCallback((projectName: string) => {
+    setContactPlotNumber(null);
+    setContactMessagePreset({
+      text: `Please keep me updated about upcoming details for ${projectName} (Coming Soon).`,
+      nonce: Date.now(),
+    });
+    setContactTabRequest('enquiry');
     scrollToSection('contact');
   }, []);
 
@@ -152,6 +179,7 @@ export default function App() {
         <AmenitiesSection />
 
         <PlotDiscoverySection
+          projects={projects}
           masterPlanPlots={masterPlanPlots}
           plots={plots}
           plotColors={plotColors}
@@ -161,6 +189,7 @@ export default function App() {
           onOpenPlotDetailsModal={handleOpenPlotDetails}
           onEnquirePlot={handleEnquirePlot}
           onBookVisitPlot={handleBookVisitPlot}
+          onRegisterProjectInterest={handleRegisterProjectInterest}
           externalFocusRequest={externalFocusRequest}
           loading={loading}
           error={dataError}
@@ -175,6 +204,7 @@ export default function App() {
           config={config}
           plots={plots}
           prefilledPlotNumber={contactPlotNumber}
+          prefilledMessage={contactMessagePreset}
           activeTabRequest={contactTabRequest}
           onTabHandled={() => setContactTabRequest(null)}
         />

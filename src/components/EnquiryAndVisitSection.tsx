@@ -8,6 +8,7 @@ export interface EnquiryAndVisitSectionProps {
   config: PublicConfig | null;
   plots: PublicPlotRecord[];
   prefilledPlotNumber: number | null;
+  prefilledMessage?: { text: string; nonce: number } | null;
   activeTabRequest: 'enquiry' | 'visit' | null;
   onTabHandled: () => void;
 }
@@ -16,6 +17,7 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
   config,
   plots,
   prefilledPlotNumber,
+  prefilledMessage = null,
   activeTabRequest,
   onTabHandled,
 }) => {
@@ -55,6 +57,12 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
       setPlotInput(String(prefilledPlotNumber));
     }
   }, [prefilledPlotNumber]);
+
+  useEffect(() => {
+    if (prefilledMessage?.text) {
+      setEnqMessage(prefilledMessage.text);
+    }
+  }, [prefilledMessage]);
 
   useEffect(() => {
     if (activeTabRequest) {

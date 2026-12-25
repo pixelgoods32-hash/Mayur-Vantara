@@ -121,3 +121,10 @@
   }
 }
 
+.maplibregl-map {
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+}
+.maplibregl-ctrl-group button {
+  min-width: 34px;
+  min-height: 34px;
+}

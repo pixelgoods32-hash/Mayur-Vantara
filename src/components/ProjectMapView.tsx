@@ -252,10 +252,34 @@ function buildMapStyle(): StyleSpecification {
   };
 }
 
-function getBoundsForProjects(list: PublicProjectRecord[]): LngLatBounds {
+function isFiniteLngLat(coords: { lat: number; lng: number } | null | undefined): coords is { lat: number; lng: number } {
+  return Boolean(
+    coords &&
+      Number.isFinite(coords.lng) &&
+      Number.isFinite(coords.lat) &&
+      coords.lng >= -180 &&
+      coords.lng <= 180 &&
+      coords.lat >= -85 &&
+      coords.lat <= 85
+  );
+}
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    : false;
+}
+
+function getBoundsForProjects(list: PublicProjectRecord[]): LngLatBounds | null {
   const bounds = new LngLatBounds();
-  list.forEach((p) => bounds.extend([p.coordinates.lng, p.coordinates.lat]));
-  return bounds;
+  let count = 0;
+  list.forEach((p) => {
+    if (isFiniteLngLat(p.coordinates)) {
+      bounds.extend([p.coordinates.lng, p.coordinates.lat]);
+      count += 1;
+    }
+  });
+  return count > 0 ? bounds : null;
 }
 
 function createPinElement(project: PublicProjectRecord): HTMLButtonElement {
@@ -327,10 +351,10 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
   loading = false,
 }) => {
   const visibleProjects = useMemo(() => {
-    const list = (propProjects.length > 0 ? propProjects : fallbackProjectsFromRegistry()).filter(
-      (p) => p.status !== 'hidden'
-    );
-    return list;
+    const raw = Array.isArray(propProjects) && propProjects.length > 0
+      ? propProjects
+      : fallbackProjectsFromRegistry();
+    return raw.filter((p) => p && p.status !== 'hidden' && isFiniteLngLat(p.coordinates));
   }, [propProjects]);
 
   const canonicalProject = useMemo(
@@ -444,22 +468,22 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
     if (!map) return;
     setSelectedProjectId(null);
     setDrawerOpen(false);
-    const list = visibleProjectsRef.current;
-    if (list.length === 0) return;
-    map.fitBounds(getBoundsForProjects(list), {
+    const bounds = getBoundsForProjects(visibleProjectsRef.current);
+    if (!bounds) return;
+    map.fitBounds(bounds, {
       padding: { top: 72, bottom: 72, left: 64, right: 64 },
       pitch: 0,
       bearing: 0,
       maxZoom: 12,
-      duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 950,
+      duration: prefersReducedMotion() ? 0 : 950,
     });
   }, []);
 
   const flyToProject = useCallback((project: PublicProjectRecord) => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || !isFiniteLngLat(project.coordinates)) return;
     setSelectedProjectId(project.id);
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = prefersReducedMotion();
     const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
 
     if (project.modelType === 'vantara_3d') {
@@ -501,7 +525,7 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
     setViewMode(next);
     const map = mapRef.current;
     if (!map) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = prefersReducedMotion();
     if (map.getZoom() < 14.5) {
       map.flyTo({
         center: canonicalTransformRef.current.anchorLngLat,
@@ -535,7 +559,7 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
         pitch: viewModeRef.current === '3d' ? 56 : 0,
         bearing: viewModeRef.current === '3d' ? -14 : 0,
         padding: isDesktop && drawerOpenRef.current ? { top: 20, bottom: 20, left: 20, right: 380 } : undefined,
-        duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 750,
+        duration: prefersReducedMotion() ? 0 : 750,
       });
     },
     [onSelectPlot, isCanonicalActive, masterPlanPlots, canonicalProject.id]
@@ -577,13 +601,13 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
         attributionControl: { compact: true },
         canvasContextAttributes: { antialias: true },
       });
-    } catch {
+      mapRef.current = map;
+      map.addControl(new NavigationControl({ visualizePitch: true }), 'bottom-right');
+    } catch (err) {
+      console.error('[ProjectMapView] Failed to initialize MapLibre GL:', err);
       setWebglError(true);
       return;
     }
-
-    mapRef.current = map;
-    map.addControl(new NavigationControl({ visualizePitch: true }), 'bottom-right');
 
     const updateZoomUi = () => {
       const z = map.getZoom();
@@ -599,28 +623,39 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
     };
 
     map.on('load', () => {
-      if (visibleProjectsRef.current.length > 0) {
-        map.fitBounds(getBoundsForProjects(visibleProjectsRef.current), {
-          padding: { top: 72, bottom: 72, left: 64, right: 64 },
-          maxZoom: 12,
-          animate: false,
-        });
+      try {
+        const bounds = getBoundsForProjects(visibleProjectsRef.current);
+        if (bounds) {
+          map.fitBounds(bounds, {
+            padding: { top: 72, bottom: 72, left: 64, right: 64 },
+            maxZoom: 12,
+            animate: false,
+          });
+        }
+      } catch (err) {
+        console.warn('[ProjectMapView] Initial fitBounds skipped:', err);
       }
 
       if (plotsRef.current.length > 0 && !map.getLayer(LAYER_ID_3D)) {
-        const controller = createMap3DMasterPlanLayer({
-          id: LAYER_ID_3D,
-          anchorLngLat: canonicalTransformRef.current.anchorLngLat,
-          rotationDeg: canonicalTransformRef.current.rotationDeg,
-          scaleMultiplier: canonicalTransformRef.current.scaleMultiplier,
-          initialPlots: plotsRef.current,
-          initialStatusFilter: criteriaStatusRef.current,
-          initialSelectedPlotNumber: selectedPlotRef.current,
-        });
-        layer3DRef.current = controller;
-        layerAddedPlotsCountRef.current = plotsRef.current.length;
-        controller.setVisible(viewModeRef.current === '3d');
-        map.addLayer(controller.layer);
+        try {
+          const controller = createMap3DMasterPlanLayer({
+            id: LAYER_ID_3D,
+            anchorLngLat: canonicalTransformRef.current.anchorLngLat,
+            rotationDeg: canonicalTransformRef.current.rotationDeg,
+            scaleMultiplier: canonicalTransformRef.current.scaleMultiplier,
+            initialPlots: plotsRef.current,
+            initialStatusFilter: criteriaStatusRef.current,
+            initialSelectedPlotNumber: selectedPlotRef.current,
+          });
+          layer3DRef.current = controller;
+          layerAddedPlotsCountRef.current = plotsRef.current.length;
+          controller.setVisible(viewModeRef.current === '3d');
+          map.addLayer(controller.layer);
+        } catch (err) {
+          console.warn('[ProjectMapView] 3D custom layer unavailable, falling back to 2D on map:', err);
+          layer3DRef.current = null;
+          setViewMode('2d');
+        }
       }
 
       updateZoomUi();
@@ -702,23 +737,38 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
       }
     });
 
-    const resizeObserver = new ResizeObserver(() => {
-      map.resize();
-    });
-    resizeObserver.observe(el);
+    const resizeObserver =
+      typeof ResizeObserver === 'function'
+        ? new ResizeObserver(() => {
+            try {
+              map.resize();
+            } catch {
+              // Ignore resize during unmount
+            }
+          })
+        : null;
+    resizeObserver?.observe(el);
 
     const customIdsRef = customImageLayerIdsRef;
     return () => {
-      resizeObserver.disconnect();
+      resizeObserver?.disconnect();
       markersRef.current.forEach((m) => m.marker.remove());
       markersRef.current = [];
       customIdsRef.current.clear();
-      if (map.getLayer(LAYER_ID_3D)) {
-        map.removeLayer(LAYER_ID_3D);
+      try {
+        if (map.getLayer(LAYER_ID_3D)) {
+          map.removeLayer(LAYER_ID_3D);
+        }
+      } catch {
+        // Ignore if style was not initialized yet
       }
       layer3DRef.current = null;
       layerAddedPlotsCountRef.current = 0;
-      map.remove();
+      try {
+        map.remove();
+      } catch {
+        // Ignore removal errors on destroyed context
+      }
       mapRef.current = null;
     };
   }, []);
@@ -755,53 +805,57 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
     const map = mapRef.current;
     if (!map || !mapReady) return;
 
-    const desiredIds = new Set<string>();
-    for (const proj of visibleProjects) {
-      if (proj.modelType !== 'image_2d' || !proj.planImageUrl) continue;
-      const srcId = `plan-img-src-${proj.id}`;
-      const lyrId = `plan-img-lyr-${proj.id}`;
-      desiredIds.add(proj.id);
+    try {
+      const desiredIds = new Set<string>();
+      for (const proj of visibleProjects) {
+        if (proj.modelType !== 'image_2d' || !proj.planImageUrl) continue;
+        const srcId = `plan-img-src-${proj.id}`;
+        const lyrId = `plan-img-lyr-${proj.id}`;
+        desiredIds.add(proj.id);
 
-      const coords = buildPlanImageQuad(
-        {
-          anchorLngLat: [proj.coordinates.lng, proj.coordinates.lat],
-          rotationDeg: proj.rotationDeg || 0,
-          scaleMultiplier: proj.scaleMultiplier || 1,
-        },
-        proj.planImageAspect || 1.25
-      );
-
-      const existingSrc = map.getSource(srcId) as ImageSource | undefined;
-      if (existingSrc) {
-        existingSrc.updateImage({ url: proj.planImageUrl, coordinates: coords });
-      } else {
-        map.addSource(srcId, {
-          type: 'image',
-          url: proj.planImageUrl,
-          coordinates: coords,
-        });
-        const beforeLayer = map.getLayer(LAYER_ID_3D) ? LAYER_ID_3D : undefined;
-        map.addLayer(
+        const coords = buildPlanImageQuad(
           {
-            id: lyrId,
-            type: 'raster',
-            source: srcId,
-            paint: { 'raster-opacity': 0.92, 'raster-fade-duration': 0 },
+            anchorLngLat: [proj.coordinates.lng, proj.coordinates.lat],
+            rotationDeg: proj.rotationDeg || 0,
+            scaleMultiplier: proj.scaleMultiplier || 1,
           },
-          beforeLayer
+          proj.planImageAspect || 1.25
         );
-      }
-      customImageLayerIdsRef.current.add(proj.id);
-    }
 
-    for (const prevId of Array.from(customImageLayerIdsRef.current)) {
-      if (!desiredIds.has(prevId)) {
-        const lyrId = `plan-img-lyr-${prevId}`;
-        const srcId = `plan-img-src-${prevId}`;
-        if (map.getLayer(lyrId)) map.removeLayer(lyrId);
-        if (map.getSource(srcId)) map.removeSource(srcId);
-        customImageLayerIdsRef.current.delete(prevId);
+        const existingSrc = map.getSource(srcId) as ImageSource | undefined;
+        if (existingSrc) {
+          existingSrc.updateImage({ url: proj.planImageUrl, coordinates: coords });
+        } else {
+          map.addSource(srcId, {
+            type: 'image',
+            url: proj.planImageUrl,
+            coordinates: coords,
+          });
+          const beforeLayer = map.getLayer(LAYER_ID_3D) ? LAYER_ID_3D : undefined;
+          map.addLayer(
+            {
+              id: lyrId,
+              type: 'raster',
+              source: srcId,
+              paint: { 'raster-opacity': 0.92, 'raster-fade-duration': 0 },
+            },
+            beforeLayer
+          );
+        }
+        customImageLayerIdsRef.current.add(proj.id);
       }
+
+      for (const prevId of Array.from(customImageLayerIdsRef.current)) {
+        if (!desiredIds.has(prevId)) {
+          const lyrId = `plan-img-lyr-${prevId}`;
+          const srcId = `plan-img-src-${prevId}`;
+          if (map.getLayer(lyrId)) map.removeLayer(lyrId);
+          if (map.getSource(srcId)) map.removeSource(srcId);
+          customImageLayerIdsRef.current.delete(prevId);
+        }
+      }
+    } catch (err) {
+      console.warn('[ProjectMapView] Failed to sync custom 2D plan image layer:', err);
     }
   }, [mapReady, visibleProjects]);
 
@@ -811,58 +865,70 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
     if (!map || !mapReady || masterPlanPlots.length === 0) return;
 
     // 1. Mount 3D layer if inventory loaded after map
-    if (!layer3DRef.current && !map.getLayer(LAYER_ID_3D)) {
-      const controller = createMap3DMasterPlanLayer({
-        id: LAYER_ID_3D,
-        anchorLngLat: canonicalTransform.anchorLngLat,
-        rotationDeg: canonicalTransform.rotationDeg,
-        scaleMultiplier: canonicalTransform.scaleMultiplier,
-        initialPlots: masterPlanPlots,
-        initialStatusFilter: criteria.status,
-        initialSelectedPlotNumber: selectedPlotNumber,
-      });
-      layer3DRef.current = controller;
-      layerAddedPlotsCountRef.current = masterPlanPlots.length;
-      controller.setVisible(viewMode === '3d');
-      map.addLayer(controller.layer);
-    } else if (layer3DRef.current) {
-      layer3DRef.current.updateTransform(
-        canonicalTransform.anchorLngLat,
-        canonicalTransform.rotationDeg,
-        canonicalTransform.scaleMultiplier
-      );
-      if (layerAddedPlotsCountRef.current === masterPlanPlots.length) {
-        layer3DRef.current.syncPlots(
-          masterPlanPlots,
-          criteria.status,
-          selectedPlotNumber,
-          matchingPlotSet
+    try {
+      if (!layer3DRef.current && !map.getLayer(LAYER_ID_3D)) {
+        const controller = createMap3DMasterPlanLayer({
+          id: LAYER_ID_3D,
+          anchorLngLat: canonicalTransform.anchorLngLat,
+          rotationDeg: canonicalTransform.rotationDeg,
+          scaleMultiplier: canonicalTransform.scaleMultiplier,
+          initialPlots: masterPlanPlots,
+          initialStatusFilter: criteria.status,
+          initialSelectedPlotNumber: selectedPlotNumber,
+        });
+        layer3DRef.current = controller;
+        layerAddedPlotsCountRef.current = masterPlanPlots.length;
+        controller.setVisible(viewMode === '3d');
+        map.addLayer(controller.layer);
+      } else if (layer3DRef.current) {
+        layer3DRef.current.updateTransform(
+          canonicalTransform.anchorLngLat,
+          canonicalTransform.rotationDeg,
+          canonicalTransform.scaleMultiplier
         );
+        if (layerAddedPlotsCountRef.current === masterPlanPlots.length) {
+          layer3DRef.current.syncPlots(
+            masterPlanPlots,
+            criteria.status,
+            selectedPlotNumber,
+            matchingPlotSet
+          );
+        }
+        layer3DRef.current.setVisible(viewMode === '3d');
       }
-      layer3DRef.current.setVisible(viewMode === '3d');
+    } catch (err) {
+      console.warn('[ProjectMapView] 3D master plan layer error, switching to 2D on map:', err);
+      layer3DRef.current = null;
+      if (viewMode === '3d') {
+        setViewMode('2d');
+      }
     }
 
     // 2. Sync aligned flat 2D GeoJSON layers
-    const layers2d = buildVantara2DGeoJson(
-      masterPlanPlots,
-      canonicalTransform,
-      matchingPlotSet,
-      selectedPlotNumber
-    );
-    (map.getSource(SRC_2D_BASE) as GeoJSONSource | undefined)?.setData(layers2d.basePolygons);
-    (map.getSource(SRC_2D_PLOTS) as GeoJSONSource | undefined)?.setData(layers2d.plots);
-    (map.getSource(SRC_2D_LABELS) as GeoJSONSource | undefined)?.setData(layers2d.labels);
-
-    const vis2d = viewMode === '2d' ? 'visible' : 'none';
-    [LYR_2D_BASE_FILL, LYR_2D_BASE_LINE, LYR_2D_PLOTS_FILL, LYR_2D_PLOTS_LINE].forEach((lid) => {
-      if (map.getLayer(lid)) map.setLayoutProperty(lid, 'visibility', vis2d);
-    });
-    if (map.getLayer(LYR_2D_LABELS)) {
-      map.setLayoutProperty(
-        LYR_2D_LABELS,
-        'visibility',
-        viewMode === '2d' && showLabels ? 'visible' : 'none'
+    try {
+      const layers2d = buildVantara2DGeoJson(
+        masterPlanPlots,
+        canonicalTransform,
+        matchingPlotSet,
+        selectedPlotNumber
       );
+      (map.getSource(SRC_2D_BASE) as GeoJSONSource | undefined)?.setData(layers2d.basePolygons);
+      (map.getSource(SRC_2D_PLOTS) as GeoJSONSource | undefined)?.setData(layers2d.plots);
+      (map.getSource(SRC_2D_LABELS) as GeoJSONSource | undefined)?.setData(layers2d.labels);
+
+      const vis2d = viewMode === '2d' ? 'visible' : 'none';
+      [LYR_2D_BASE_FILL, LYR_2D_BASE_LINE, LYR_2D_PLOTS_FILL, LYR_2D_PLOTS_LINE].forEach((lid) => {
+        if (map.getLayer(lid)) map.setLayoutProperty(lid, 'visibility', vis2d);
+      });
+      if (map.getLayer(LYR_2D_LABELS)) {
+        map.setLayoutProperty(
+          LYR_2D_LABELS,
+          'visibility',
+          viewMode === '2d' && showLabels ? 'visible' : 'none'
+        );
+      }
+    } catch (err) {
+      console.warn('[ProjectMapView] Failed to sync 2D GeoJSON layers:', err);
     }
   }, [
     mapReady,
@@ -886,10 +952,22 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
     if (!map || !mapReady) return;
     setTileError(false);
     const isHybrid = baseLayer === 'hybrid';
-    map.setLayoutProperty('layer-esri-imagery', 'visibility', isHybrid ? 'visible' : 'none');
-    map.setLayoutProperty('layer-esri-transport', 'visibility', isHybrid ? 'visible' : 'none');
-    map.setLayoutProperty('layer-esri-places', 'visibility', isHybrid ? 'visible' : 'none');
-    map.setLayoutProperty('layer-osm-street', 'visibility', isHybrid ? 'none' : 'visible');
+    try {
+      if (map.getLayer('layer-esri-imagery')) {
+        map.setLayoutProperty('layer-esri-imagery', 'visibility', isHybrid ? 'visible' : 'none');
+      }
+      if (map.getLayer('layer-esri-transport')) {
+        map.setLayoutProperty('layer-esri-transport', 'visibility', isHybrid ? 'visible' : 'none');
+      }
+      if (map.getLayer('layer-esri-places')) {
+        map.setLayoutProperty('layer-esri-places', 'visibility', isHybrid ? 'visible' : 'none');
+      }
+      if (map.getLayer('layer-osm-street')) {
+        map.setLayoutProperty('layer-osm-street', 'visibility', isHybrid ? 'none' : 'visible');
+      }
+    } catch (err) {
+      console.warn('[ProjectMapView] Failed to toggle base layer visibility:', err);
+    }
   }, [baseLayer, mapReady]);
 
   // Lock page scroll & Escape handling in full-screen mode

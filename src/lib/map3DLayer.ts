@@ -52,23 +52,25 @@ function createPlotNumberAtlas(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  ctx.clearRect(0, 0, size, size);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = '700 28px "Manrope", system-ui, sans-serif';
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, size, size);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 28px "Manrope", system-ui, sans-serif';
 
-  for (let n = 1; n <= 852; n++) {
-    const idx = n - 1;
-    const col = idx % cells;
-    const row = Math.floor(idx / cells);
-    const cx = col * cell + cell / 2;
-    const cy = row * cell + cell / 2;
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = 'rgba(9, 24, 16, 0.78)';
-    ctx.strokeText(String(n), cx, cy + 1);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(String(n), cx, cy + 1);
+    for (let n = 1; n <= 852; n++) {
+      const idx = n - 1;
+      const col = idx % cells;
+      const row = Math.floor(idx / cells);
+      const cx = col * cell + cell / 2;
+      const cy = row * cell + cell / 2;
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(9, 24, 16, 0.78)';
+      ctx.strokeText(String(n), cx, cy + 1);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(String(n), cx, cy + 1);
+    }
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -87,13 +89,15 @@ function createSignTexture(
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d')!;
-  ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = fg;
-  ctx.font = `700 ${fontPx}px "Manrope", system-ui, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, width / 2, height / 2 + 2);
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = fg;
+    ctx.font = `700 ${fontPx}px "Manrope", system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, width / 2, height / 2 + 2);
+  }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
@@ -184,14 +188,15 @@ export function createMap3DMasterPlanLayer(options: {
     rotDeg: number,
     scaleMult: number
   ) => {
-    const originMerc = MercatorCoordinate.fromLngLat(lngLat, 0);
-    const meterScale =
-      originMerc.meterInMercatorCoordinateUnits() *
-      METERS_PER_WORLD_UNIT *
-      Math.max(0.1, scaleMult);
+    const safeLng = Number.isFinite(lngLat[0]) ? lngLat[0] : 72.0897;
+    const safeLat = Number.isFinite(lngLat[1]) ? Math.max(-85, Math.min(85, lngLat[1])) : 22.4112;
+    const safeRot = Number.isFinite(rotDeg) ? rotDeg : 0;
+    const safeScale = Number.isFinite(scaleMult) ? Math.max(0.1, scaleMult) : 1;
+    const originMerc = MercatorCoordinate.fromLngLat([safeLng, safeLat], 0);
+    const meterScale = originMerc.meterInMercatorCoordinateUnits() * METERS_PER_WORLD_UNIT * safeScale;
     const rz = new THREE.Matrix4().makeRotationAxis(
       new THREE.Vector3(0, 0, 1),
-      (rotDeg * Math.PI) / 180
+      (safeRot * Math.PI) / 180
     );
     localTransform
       .makeTranslation(originMerc.x, originMerc.y, originMerc.z ?? 0)
@@ -223,7 +228,11 @@ export function createMap3DMasterPlanLayer(options: {
     selCtx.strokeStyle = '#C4A46B';
     selCtx.lineWidth = 6;
     selCtx.beginPath();
-    selCtx.roundRect(8, 8, 240, 80, 18);
+    if (typeof selCtx.roundRect === 'function') {
+      selCtx.roundRect(8, 8, 240, 80, 18);
+    } else {
+      selCtx.rect(8, 8, 240, 80);
+    }
     selCtx.fill();
     selCtx.stroke();
     selCtx.fillStyle = '#FFFFFF';
@@ -635,7 +644,7 @@ export function createMap3DMasterPlanLayer(options: {
       const hw = lw / 2;
       const hd = ld / 2;
 
-      const cellIdx = p.plotNumber - 1;
+      const cellIdx = Math.max(0, Math.min(cells * cells - 1, p.plotNumber - 1));
       const col = cellIdx % cells;
       const row = Math.floor(cellIdx / cells);
       const u0 = col / cells;
@@ -731,10 +740,18 @@ export function createMap3DMasterPlanLayer(options: {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.08;
 
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      const envTex = trackTex(pmrem.fromScene(new RoomEnvironment(), 0.04).texture);
-      scene.environment = envTex;
-      pmrem.dispose();
+      renderer.resetState();
+      let pmrem: THREE.PMREMGenerator | null = null;
+      try {
+        pmrem = new THREE.PMREMGenerator(renderer);
+        const envTex = trackTex(pmrem.fromScene(new RoomEnvironment(), 0.04).texture);
+        scene.environment = envTex;
+      } catch (err) {
+        console.warn('[map3DLayer] Skipping RoomEnvironment IBL due to WebGL constraint:', err);
+      } finally {
+        pmrem?.dispose();
+        renderer.resetState();
+      }
 
       buildSceneContent(scene);
       renderer.resetState();

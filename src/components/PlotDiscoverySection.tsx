@@ -10,10 +10,25 @@ import { DEFAULT_PLOT_FILTER } from '../lib/plotFilter.ts';
 import { SectionHeading } from './ui/SectionHeading.tsx';
 import { MasterPlan2D } from './MasterPlan2D.tsx';
 
-// Lazy-load the unified MapLibre + Three.js map-first canvas
-const LazyProjectMapView = lazy(() =>
-  import('./ProjectMapView.tsx').then((mod) => ({ default: mod.ProjectMapView }))
-);
+// Lazy-load the unified MapLibre + Three.js map-first canvas with a 1-shot retry for transient chunk failures
+function importProjectMapViewWithRetry() {
+  return import('./ProjectMapView.tsx')
+    .then((mod) => ({ default: mod.ProjectMapView }))
+    .catch((err) => {
+      console.warn('[PlotDiscoverySection] Retrying ProjectMapView import after error:', err);
+      return new Promise<{ default: typeof import('./ProjectMapView.tsx').ProjectMapView }>(
+        (resolve, reject) => {
+          window.setTimeout(() => {
+            import('./ProjectMapView.tsx')
+              .then((mod) => resolve({ default: mod.ProjectMapView }))
+              .catch(reject);
+          }, 300);
+        }
+      );
+    });
+}
+
+const LazyProjectMapView = lazy(importProjectMapViewWithRetry);
 
 // Lazy-load standalone 3D studio fallback ONLY if requested after WebGL error
 const LazyMasterPlan3D = lazy(() =>
@@ -21,17 +36,33 @@ const LazyMasterPlan3D = lazy(() =>
 );
 
 class MapErrorBoundary extends Component<
-  { onFallback2D: () => void; children: React.ReactNode },
-  { hasError: boolean }
+  { onFallback2D: () => void; onRetry: () => void; children: React.ReactNode },
+  { hasError: boolean; errorMessage: string | null }
 > {
-  constructor(props: { onFallback2D: () => void; children: React.ReactNode }) {
+  constructor(props: { onFallback2D: () => void; onRetry: () => void; children: React.ReactNode }) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, errorMessage: null };
   }
 
-  static getDerivedStateFromError(): { hasError: boolean } {
-    return { hasError: true };
+  static getDerivedStateFromError(error: unknown): { hasError: boolean; errorMessage: string | null } {
+    const raw =
+      error instanceof Error
+        ? error.message
+        : typeof error === 'string'
+          ? error
+          : null;
+    const clean = raw ? raw.replace(/\s+/g, ' ').trim().slice(0, 140) : null;
+    return { hasError: true, errorMessage: clean };
   }
+
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    console.error('[MapErrorBoundary] Interactive map failed:', error, info);
+  }
+
+  private handleRetry = () => {
+    this.setState({ hasError: false, errorMessage: null });
+    this.props.onRetry();
+  };
 
   render() {
     if (this.state.hasError) {
@@ -43,13 +74,27 @@ class MapErrorBoundary extends Component<
             Your device could not initialize the interactive satellite map. You can still inspect
             all 852 verified plots in the standalone 2D plan.
           </p>
-          <button
-            type="button"
-            onClick={this.props.onFallback2D}
-            className="min-h-[42px] px-5 text-xs font-semibold text-white bg-[#173B29] hover:bg-[#092B1B] rounded-lg transition-colors cursor-pointer"
-          >
-            Open Standalone 2D Plan
-          </button>
+          {this.state.errorMessage && (
+            <p className="text-[11px] text-[#85877F]/90 bg-[#F7F5EC] border border-[#173B29]/10 rounded-md px-3 py-1.5 max-w-md break-words">
+              {this.state.errorMessage}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={this.handleRetry}
+              className="min-h-[42px] px-5 text-xs font-semibold text-[#173B29] bg-[#ECE9D8] hover:bg-[#DFDAC3] rounded-lg transition-colors cursor-pointer"
+            >
+              Retry Map
+            </button>
+            <button
+              type="button"
+              onClick={this.props.onFallback2D}
+              className="min-h-[42px] px-5 text-xs font-semibold text-white bg-[#173B29] hover:bg-[#092B1B] rounded-lg transition-colors cursor-pointer"
+            >
+              Open Standalone 2D Plan
+            </button>
+          </div>
         </div>
       );
     }
@@ -93,6 +138,7 @@ export const PlotDiscoverySection: React.FC<PlotDiscoverySectionProps> = ({
   onRetry,
 }) => {
   const [fallbackMode, setFallbackMode] = useState<'none' | '2d' | '3d'>('none');
+  const [mapRetryKey, setMapRetryKey] = useState(0);
 
   return (
     <section
@@ -140,7 +186,10 @@ export const PlotDiscoverySection: React.FC<PlotDiscoverySectionProps> = ({
 
         {/* Primary Unified Map-First Canvas */}
         {fallbackMode === 'none' && (
-          <MapErrorBoundary onFallback2D={() => setFallbackMode('2d')}>
+          <MapErrorBoundary
+            onFallback2D={() => setFallbackMode('2d')}
+            onRetry={() => setMapRetryKey((k) => k + 1)}
+          >
             <Suspense
               fallback={
                 <div className="bg-white rounded-xl border border-[#173B29]/15 h-[520px] sm:h-[620px] lg:h-[670px] flex flex-col items-center justify-center gap-2 text-sm text-[#85877F]">
@@ -150,6 +199,7 @@ export const PlotDiscoverySection: React.FC<PlotDiscoverySectionProps> = ({
               }
             >
               <LazyProjectMapView
+                key={mapRetryKey}
                 projects={projects}
                 masterPlanPlots={masterPlanPlots}
                 canonicalPlots={plots}

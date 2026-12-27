@@ -53,14 +53,19 @@ function buildHeaders(includeJson = true): Record<string, string> {
 }
 
 async function handleJson<T>(res: Response): Promise<T> {
-  const data = await res.json().catch(() => ({}));
+  const contentType = res.headers.get('content-type') || '';
   if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
     const message =
-      (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string'
-        ? data.error
+      (errData && typeof errData === 'object' && 'error' in errData && typeof errData.error === 'string'
+        ? errData.error
         : null) || `Request failed (${res.status})`;
     throw new Error(message);
   }
+  if (!contentType.includes('application/json')) {
+    throw new Error('Server returned an unexpected non-JSON response.');
+  }
+  const data = await res.json();
   return data as T;
 }
 

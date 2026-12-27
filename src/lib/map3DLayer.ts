@@ -717,10 +717,18 @@ export function createMap3DMasterPlanLayer(options: {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.08;
 
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      const envTex = trackTex(pmrem.fromScene(new RoomEnvironment(), 0.04).texture);
-      scene.environment = envTex;
-      pmrem.dispose();
+      renderer.resetState();
+      let pmrem: THREE.PMREMGenerator | null = null;
+      try {
+        pmrem = new THREE.PMREMGenerator(renderer);
+        const envTex = trackTex(pmrem.fromScene(new RoomEnvironment(), 0.04).texture);
+        scene.environment = envTex;
+      } catch (err) {
+        console.warn('[map3DLayer] Skipping RoomEnvironment IBL due to WebGL constraint:', err);
+      } finally {
+        pmrem?.dispose();
+        renderer.resetState();
+      }
 
       buildSceneContent(scene);
       renderer.resetState();

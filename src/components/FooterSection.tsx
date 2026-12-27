@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { ExternalLink, X } from 'lucide-react';
+import { ExternalLink, Lock, X } from 'lucide-react';
 import type { PublicConfig } from '../shared/types.ts';
 import { MirrikhGroupMark } from './BrandMarks.tsx';
 
 export interface FooterSectionProps {
   config: PublicConfig | null;
+  onOpenAdmin?: () => void;
 }
 
 const FOOTER_NAV = [
@@ -21,7 +22,7 @@ const FOOTER_NAV = [
  * Admin Portal intentionally remains off the public footer and navigation.
  * Contact details and social links render strictly from verified config values.
  */
-export const FooterSection: React.FC<FooterSectionProps> = ({ config }) => {
+export const FooterSection: React.FC<FooterSectionProps> = ({ config, onOpenAdmin }) => {
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
 
@@ -210,6 +211,16 @@ export const FooterSection: React.FC<FooterSectionProps> = ({ config }) => {
             >
               Terms &amp; Conditions
             </button>
+            {onOpenAdmin && (
+              <button
+                type="button"
+                onClick={onOpenAdmin}
+                className="inline-flex items-center gap-1 hover:text-[#173B29] transition-colors cursor-pointer"
+              >
+                <Lock className="w-3 h-3" />
+                <span>Admin</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

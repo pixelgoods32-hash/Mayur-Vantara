@@ -79,8 +79,10 @@ export const EnquiryAndVisitSection: React.FC<EnquiryAndVisitSectionProps> = ({
     return Array.from(new Set(nums)).slice(0, 15);
   };
 
-  const getSoldConflicts = (nums: number[]) =>
-    nums.filter((n) => plots.find((p) => p.plotNumber === n)?.status === 'sold');
+  const getSoldConflicts = (nums: number[]) => {
+    const safePlots = Array.isArray(plots) ? plots : [];
+    return nums.filter((n) => safePlots.find((p) => p.plotNumber === n)?.status === 'sold');
+  };
 
   const handleEnquirySubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -118,7 +118,7 @@ export const PlotDiscoverySection: React.FC<PlotDiscoverySectionProps> = ({
   error,
   onRetry,
 }) => {
-  const [viewMode, setViewMode] = useState<DiscoveryViewMode>('2d');
+  const [viewMode, setViewMode] = useState<DiscoveryViewMode>('map');
   const [criteria, setCriteria] = useState<PlotFilterCriteria>(DEFAULT_PLOT_FILTER);
   const [sidePanelOpen, setSidePanelOpen] = useState(true);
   const [focusRequest, setFocusRequest] = useState<{ plotNumber: number; nonce: number } | null>(
@@ -137,14 +137,24 @@ export const PlotDiscoverySection: React.FC<PlotDiscoverySectionProps> = ({
     }
   }, [externalFocusRequest]);
 
+  const safePlots = useMemo(() => (Array.isArray(plots) ? plots : []), [plots]);
+  const safeMasterPlanPlots = useMemo(
+    () => (Array.isArray(masterPlanPlots) ? masterPlanPlots : []),
+    [masterPlanPlots]
+  );
+  const safePlotColors = useMemo(
+    () => (Array.isArray(plotColors) ? plotColors : []),
+    [plotColors]
+  );
+
   // Single canonical plot map shared across every view mode
   const plotMap = useMemo(() => {
     const map: Record<number, PublicPlotRecord> = {};
-    for (const p of plots) map[p.plotNumber] = p;
+    for (const p of safePlots) map[p.plotNumber] = p;
     return map;
-  }, [plots]);
+  }, [safePlots]);
 
-  const stats = useMemo(() => summarizePlotAvailability(plots), [plots]);
+  const stats = useMemo(() => summarizePlotAvailability(safePlots), [safePlots]);
 
   const activeFilterCount = useMemo(
     () => countActivePlotFilters(criteria, pricingVisible),
@@ -152,15 +162,15 @@ export const PlotDiscoverySection: React.FC<PlotDiscoverySectionProps> = ({
   );
 
   const filteredListPlots = useMemo(
-    () => filterAndSortPlots(plots, criteria, pricingVisible),
-    [plots, criteria, pricingVisible]
+    () => filterAndSortPlots(safePlots, criteria, pricingVisible),
+    [safePlots, criteria, pricingVisible]
   );
 
   // Used by 2D map to highlight matches and dim non-matches when any filter is active
   const matchingPlotSet = useMemo(() => {
     if (activeFilterCount === 0) return null;
-    return getMatchingPlotNumberSet(masterPlanPlots, criteria, pricingVisible);
-  }, [activeFilterCount, masterPlanPlots, criteria, pricingVisible]);
+    return getMatchingPlotNumberSet(safeMasterPlanPlots, criteria, pricingVisible);
+  }, [activeFilterCount, safeMasterPlanPlots, criteria, pricingVisible]);
 
   const selectedPlot = selectedPlotNumber ? plotMap[selectedPlotNumber] ?? null : null;
 
@@ -284,11 +294,11 @@ export const PlotDiscoverySection: React.FC<PlotDiscoverySectionProps> = ({
             onChange={setCriteria}
             onReset={handleResetFilters}
             onLocatePlotNumber={handleLocatePlotOnMap}
-            plotColors={plotColors}
+            plotColors={safePlotColors}
             pricingVisible={pricingVisible}
             stats={stats}
             matchedCount={
-              viewMode === 'area' ? plots.length : filteredListPlots.length
+              viewMode === 'area' ? safePlots.length : filteredListPlots.length
             }
             showSort={viewMode === 'list'}
           />
@@ -296,39 +306,41 @@ export const PlotDiscoverySection: React.FC<PlotDiscoverySectionProps> = ({
 
         {/* Active View Workspace */}
         {viewMode === 'map' && (
-          <Suspense
-            fallback={
-              <div className="bg-white rounded-xl border border-[#173B29]/15 h-[480px] sm:h-[580px] lg:h-[620px] flex flex-col items-center justify-center gap-2 text-sm text-[#85877F]">
-                <MapPin className="w-6 h-6 text-[#587B3F] animate-pulse" />
-                <span>Loading 3D satellite project map…</span>
-              </div>
-            }
-          >
-            <LazyProjectMapView
-              masterPlanPlots={masterPlanPlots}
-              statusFilter={criteria.status}
-              selectedPlotNumber={selectedPlotNumber}
-              onSelectPlot={(num) => {
-                onSelectPlotOnMap(num);
-                onOpenPlotDetailsModal(num);
-              }}
-              onRegisterInterest={(projectName) => {
-                if (onRegisterProjectInterest) {
-                  onRegisterProjectInterest(projectName);
-                }
-              }}
-              onSwitchTo2D={() => setViewMode('2d')}
-              onOpenStandalone3D={() => setViewMode('3d')}
-            />
-          </Suspense>
+          <ThreeDErrorBoundary onReturnTo2D={() => setViewMode('2d')}>
+            <Suspense
+              fallback={
+                <div className="bg-white rounded-xl border border-[#173B29]/15 h-[480px] sm:h-[580px] lg:h-[620px] flex flex-col items-center justify-center gap-2 text-sm text-[#85877F]">
+                  <MapPin className="w-6 h-6 text-[#587B3F] animate-pulse" />
+                  <span>Loading 3D satellite project map…</span>
+                </div>
+              }
+            >
+              <LazyProjectMapView
+                masterPlanPlots={safeMasterPlanPlots}
+                statusFilter={criteria.status}
+                selectedPlotNumber={selectedPlotNumber}
+                onSelectPlot={(num) => {
+                  onSelectPlotOnMap(num);
+                  onOpenPlotDetailsModal(num);
+                }}
+                onRegisterInterest={(projectName) => {
+                  if (onRegisterProjectInterest) {
+                    onRegisterProjectInterest(projectName);
+                  }
+                }}
+                onSwitchTo2D={() => setViewMode('2d')}
+                onOpenStandalone3D={() => setViewMode('3d')}
+              />
+            </Suspense>
+          </ThreeDErrorBoundary>
         )}
 
         {viewMode === '2d' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
             <div className={sidePanelOpen ? 'lg:col-span-8' : 'lg:col-span-12'}>
               <MasterPlan2D
-                plots={masterPlanPlots}
-                plotColors={plotColors}
+                plots={safeMasterPlanPlots}
+                plotColors={safePlotColors}
                 selectedPlotNumber={selectedPlotNumber}
                 matchingPlotSet={matchingPlotSet}
                 focusRequest={focusRequest}
@@ -488,7 +500,7 @@ export const PlotDiscoverySection: React.FC<PlotDiscoverySectionProps> = ({
 
         {viewMode === 'area' && (
           <AreaStatementView
-            plots={plots}
+            plots={safePlots}
             searchQuery={criteria.search}
             onSelectPlotNumber={(num) => {
               onSelectPlotOnMap(num);
@@ -529,7 +541,7 @@ export const PlotDiscoverySection: React.FC<PlotDiscoverySectionProps> = ({
                 ) : (
                   <div className="rounded-xl overflow-hidden border border-[#173B29]/15 bg-[#EAE6D8]">
                     <LazyMasterPlan3D
-                      plots={masterPlanPlots}
+                      plots={safeMasterPlanPlots}
                       statusFilter={criteria.status}
                       selectedPlotNumber={selectedPlotNumber}
                       onSelectPlot={(num) => {

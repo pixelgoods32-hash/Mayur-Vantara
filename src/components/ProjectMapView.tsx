@@ -137,8 +137,13 @@ function createPinElement(project: ProjectMapLocation): HTMLButtonElement {
     'aria-label',
     `${project.name} (${isLive ? 'Live 3D Master Plan on map' : 'Coming Soon'})`
   );
+  // Keep btn free of transform transitions/overrides because MapLibre positions Markers via btn.style.transform.
   btn.style.cssText =
-    'display:flex;flex-direction:column;align-items:center;background:transparent;border:none;padding:0;cursor:pointer;outline:none;transition:opacity 180ms ease,transform 150ms cubic-bezier(0.16,1,0.3,1);';
+    'display:block;background:transparent;border:none;padding:0;cursor:pointer;outline:none;transition:opacity 180ms ease;';
+
+  const inner = document.createElement('div');
+  inner.style.cssText =
+    'display:flex;flex-direction:column;align-items:center;transform-origin:bottom center;transition:transform 150ms cubic-bezier(0.16,1,0.3,1);';
 
   const pill = document.createElement('div');
   pill.style.cssText = isLive
@@ -167,15 +172,16 @@ function createPinElement(project: ProjectMapLocation): HTMLButtonElement {
   const dot = document.createElement('div');
   dot.style.cssText = `width:8px;height:8px;border-radius:9999px;background:${isLive ? '#C4A46B' : '#343A35'};border:1.5px solid #FFFFFF;box-shadow:0 1px 4px rgba(0,0,0,0.4);`;
 
-  btn.appendChild(pill);
-  btn.appendChild(stem);
-  btn.appendChild(dot);
+  inner.appendChild(pill);
+  inner.appendChild(stem);
+  inner.appendChild(dot);
+  btn.appendChild(inner);
 
   btn.addEventListener('mouseenter', () => {
-    btn.style.transform = 'scale(1.06)';
+    inner.style.transform = 'scale(1.06)';
   });
   btn.addEventListener('mouseleave', () => {
-    btn.style.transform = 'scale(1)';
+    inner.style.transform = 'scale(1)';
   });
 
   return btn;
@@ -287,13 +293,12 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
         attributionControl: { compact: true },
         canvasContextAttributes: { antialias: true },
       });
+      mapRef.current = map;
+      map.addControl(new NavigationControl({ visualizePitch: true }), 'bottom-right');
     } catch {
       setWebglError(true);
       return;
     }
-
-    mapRef.current = map;
-    map.addControl(new NavigationControl({ visualizePitch: true }), 'bottom-right');
 
     const updateZoomUi = () => {
       const z = map.getZoom();
@@ -332,16 +337,21 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
 
       // Mount the geo-anchored 3D Three.js master plan right on top of the satellite map
       if (plotsRef.current.length > 0 && !map.getLayer(LAYER_ID_3D)) {
-        const controller = createMap3DMasterPlanLayer({
-          id: LAYER_ID_3D,
-          anchorLngLat: [MAYUR_VANTARA.coordinates.lng, MAYUR_VANTARA.coordinates.lat],
-          initialPlots: plotsRef.current,
-          initialStatusFilter: statusFilterRef.current,
-          initialSelectedPlotNumber: selectedPlotRef.current,
-        });
-        layer3DRef.current = controller;
-        layerAddedPlotsCountRef.current = plotsRef.current.length;
-        map.addLayer(controller.layer);
+        try {
+          const controller = createMap3DMasterPlanLayer({
+            id: LAYER_ID_3D,
+            anchorLngLat: [MAYUR_VANTARA.coordinates.lng, MAYUR_VANTARA.coordinates.lat],
+            initialPlots: plotsRef.current,
+            initialStatusFilter: statusFilterRef.current,
+            initialSelectedPlotNumber: selectedPlotRef.current,
+          });
+          layer3DRef.current = controller;
+          layerAddedPlotsCountRef.current = plotsRef.current.length;
+          map.addLayer(controller.layer);
+        } catch (err) {
+          console.warn('[ProjectMapView] Failed to mount 3D layer:', err);
+          layer3DRef.current = null;
+        }
       }
 
       updateZoomUi();
@@ -403,13 +413,21 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
 
     return () => {
       resizeObserver.disconnect();
-      if (map.getLayer(LAYER_ID_3D)) {
-        map.removeLayer(LAYER_ID_3D);
+      try {
+        if (map.getLayer(LAYER_ID_3D)) {
+          map.removeLayer(LAYER_ID_3D);
+        }
+      } catch {
+        // Ignore if style was not initialized
       }
       layer3DRef.current = null;
       liveMarkerElRef.current = null;
       layerAddedPlotsCountRef.current = 0;
-      map.remove();
+      try {
+        map.remove();
+      } catch {
+        // Ignore removal errors on destroyed context
+      }
       mapRef.current = null;
     };
   }, [flyToProject]);
@@ -417,24 +435,28 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
   // Mount 3D layer if plot inventory arrives after map load, or sync live plot updates
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || masterPlanPlots.length === 0) return;
+    if (!map || !Array.isArray(masterPlanPlots) || masterPlanPlots.length === 0) return;
 
-    if (!layer3DRef.current && map.isStyleLoaded() && !map.getLayer(LAYER_ID_3D)) {
-      const controller = createMap3DMasterPlanLayer({
-        id: LAYER_ID_3D,
-        anchorLngLat: [MAYUR_VANTARA.coordinates.lng, MAYUR_VANTARA.coordinates.lat],
-        initialPlots: masterPlanPlots,
-        initialStatusFilter: statusFilter,
-        initialSelectedPlotNumber: selectedPlotNumber,
-      });
-      layer3DRef.current = controller;
-      layerAddedPlotsCountRef.current = masterPlanPlots.length;
-      map.addLayer(controller.layer);
-      return;
-    }
+    try {
+      if (!layer3DRef.current && map.isStyleLoaded() && !map.getLayer(LAYER_ID_3D)) {
+        const controller = createMap3DMasterPlanLayer({
+          id: LAYER_ID_3D,
+          anchorLngLat: [MAYUR_VANTARA.coordinates.lng, MAYUR_VANTARA.coordinates.lat],
+          initialPlots: masterPlanPlots,
+          initialStatusFilter: statusFilter,
+          initialSelectedPlotNumber: selectedPlotNumber,
+        });
+        layer3DRef.current = controller;
+        layerAddedPlotsCountRef.current = masterPlanPlots.length;
+        map.addLayer(controller.layer);
+        return;
+      }
 
-    if (layer3DRef.current && layerAddedPlotsCountRef.current === masterPlanPlots.length) {
-      layer3DRef.current.syncPlots(masterPlanPlots, statusFilter, selectedPlotNumber);
+      if (layer3DRef.current && layerAddedPlotsCountRef.current === masterPlanPlots.length) {
+        layer3DRef.current.syncPlots(masterPlanPlots, statusFilter, selectedPlotNumber);
+      }
+    } catch (err) {
+      console.warn('[ProjectMapView] Failed to update 3D layer:', err);
     }
   }, [masterPlanPlots, statusFilter, selectedPlotNumber]);
 
@@ -450,10 +472,22 @@ export const ProjectMapView: React.FC<ProjectMapViewProps> = ({
 
     setTileError(false);
     const isHybrid = baseLayer === 'hybrid';
-    map.setLayoutProperty('layer-esri-imagery', 'visibility', isHybrid ? 'visible' : 'none');
-    map.setLayoutProperty('layer-esri-transport', 'visibility', isHybrid ? 'visible' : 'none');
-    map.setLayoutProperty('layer-esri-places', 'visibility', isHybrid ? 'visible' : 'none');
-    map.setLayoutProperty('layer-osm-street', 'visibility', isHybrid ? 'none' : 'visible');
+    try {
+      if (map.getLayer('layer-esri-imagery')) {
+        map.setLayoutProperty('layer-esri-imagery', 'visibility', isHybrid ? 'visible' : 'none');
+      }
+      if (map.getLayer('layer-esri-transport')) {
+        map.setLayoutProperty('layer-esri-transport', 'visibility', isHybrid ? 'visible' : 'none');
+      }
+      if (map.getLayer('layer-esri-places')) {
+        map.setLayoutProperty('layer-esri-places', 'visibility', isHybrid ? 'visible' : 'none');
+      }
+      if (map.getLayer('layer-osm-street')) {
+        map.setLayoutProperty('layer-osm-street', 'visibility', isHybrid ? 'none' : 'visible');
+      }
+    } catch {
+      // Ignore if style is still loading
+    }
   }, [baseLayer]);
 
   // Lock page scroll & handle Escape in full-screen map mode

@@ -347,7 +347,9 @@ export const MasterPlan2D: React.FC<MasterPlan2DProps> = ({
 
   const plotMap = useMemo(() => {
     const m: Record<number, MasterPlanApiPlot> = {};
-    for (const p of plots) m[p.plotNumber] = p;
+    if (Array.isArray(plots)) {
+      for (const p of plots) m[p.plotNumber] = p;
+    }
     return m;
   }, [plots]);
 
@@ -532,7 +534,7 @@ export const MasterPlan2D: React.FC<MasterPlan2DProps> = ({
               <StaticMasterPlanLayer />
 
               {/* All 852 Plots */}
-              {plots.map((plot) => {
+              {(Array.isArray(plots) ? plots : []).map((plot) => {
                 const isSelected = selectedPlotNumber === plot.plotNumber;
                 const dimmed =
                   matchingPlotSet !== null && !matchingPlotSet.has(plot.plotNumber);
@@ -599,7 +601,7 @@ export const MasterPlan2D: React.FC<MasterPlan2DProps> = ({
         </div>
 
         <div className="flex items-center gap-x-3.5 gap-y-1.5 overflow-x-auto no-scrollbar sm:flex-wrap text-[11px] text-[#85877F] pb-0.5 sm:pb-0">
-          {plotColors.map((c) => (
+          {(Array.isArray(plotColors) ? plotColors : []).map((c) => (
             <span
               key={c.key}
               className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"

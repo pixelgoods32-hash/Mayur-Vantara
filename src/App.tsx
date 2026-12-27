@@ -72,10 +72,14 @@ export default function App() {
         fetchMasterPlan(),
       ]);
       setConfig(cfgRes);
-      setPlots(plotsRes.plots);
-      setSummary(plotsRes.summary);
-      setMasterPlanPlots(mpRes.plots);
-      setPlotColors(cfgRes.plotColors);
+      setPlots(Array.isArray(plotsRes?.plots) ? plotsRes.plots : []);
+      setSummary(plotsRes?.summary);
+      setMasterPlanPlots(Array.isArray(mpRes?.plots) ? mpRes.plots : []);
+      setPlotColors(
+        Array.isArray(cfgRes?.plotColors) && cfgRes.plotColors.length > 0
+          ? cfgRes.plotColors
+          : DEFAULT_PLOT_COLORS
+      );
     } catch (err) {
       setDataError(
         err instanceof Error
@@ -95,6 +99,13 @@ export default function App() {
     const onPopState = () => setAdminRouteActive(isAdminPath());
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const handleOpenAdmin = useCallback(() => {
+    setAdminRouteActive(true);
+    if (!isAdminPath()) {
+      window.history.pushState({}, '', '/admin');
+    }
   }, []);
 
   const handleCloseAdmin = useCallback(() => {
@@ -200,7 +211,7 @@ export default function App() {
         />
       </main>
 
-      <FooterSection config={config} />
+      <FooterSection config={config} onOpenAdmin={handleOpenAdmin} />
 
       <PlotDetailsModal
         plot={popupPlot}

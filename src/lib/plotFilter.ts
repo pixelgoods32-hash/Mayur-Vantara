@@ -120,6 +120,7 @@ export function filterAndSortPlots<T extends PublicPlotRecord>(
   criteria: PlotFilterCriteria,
   pricingVisible: boolean
 ): T[] {
+  if (!Array.isArray(plots)) return [];
   const filtered = plots.filter((plot) => matchesPlotFilter(plot, criteria, pricingVisible));
 
   switch (criteria.sortBy) {
@@ -157,6 +158,7 @@ export function getMatchingPlotNumberSet(
   pricingVisible: boolean
 ): Set<number> {
   const set = new Set<number>();
+  if (!Array.isArray(plots)) return set;
   for (const plot of plots) {
     if (matchesPlotFilter(plot, criteria, pricingVisible)) {
       set.add(plot.plotNumber);
@@ -217,6 +219,9 @@ export function summarizePlotAvailability(plots: readonly PublicPlotRecord[]): {
   let available = 0;
   let reserved = 0;
   let sold = 0;
+  if (!Array.isArray(plots)) {
+    return { total: 0, available: 0, reserved: 0, sold: 0 };
+  }
   for (const plot of plots) {
     if (plot.status === 'available') available++;
     else if (plot.status === 'reserved') reserved++;
